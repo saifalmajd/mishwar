@@ -36,3 +36,4 @@ Thank you for wanting to help improve **Mishwar**! Every bug report, idea, sound
 ## Reporting Bugs or Ideas
 
 Use the issue templates in `.github/ISSUE_TEMPLATE/` and include your browser, device, and a screenshot or short description if possible.
+

@@ -20,3 +20,4 @@ A clear description of what happened.
 
 **Screenshot / Console errors**
 If applicable, attach a screenshot or paste any console error messages.
+
