@@ -255,34 +255,34 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
 .tu-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .tu-btns .ghost{margin-inline-end:auto}
 
-/* ---------- Force landscape on mobile portrait ---------- */
-#rotate{display:none!important}
-@media (pointer:coarse) and (orientation:portrait){
-  #rotate{position:fixed;inset:0;z-index:999;display:flex!important;align-items:center;justify-content:center;background:#0e1418;padding:24px;text-align:center}
-  #rotate .rot-card{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--t1);max-width:300px}
-  #rotate .rot-card span{color:var(--accent);display:inline-flex}
-  #rotate .rot-card b{font-size:20px;font-weight:600;line-height:1.4}
-  #rotate .rot-card small{font-size:14px;color:var(--t2)}
-  #hud,#menu{display:none!important}
-}
-
-/* ---------- Clean mobile landscape racing controls (PlayStation feel) ---------- */
+/* ---------- PlayStation-style touch controller ---------- */
 @media (pointer:coarse){
-  #touch{display:flex;direction:ltr;position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:10}
-  #touch .pad-l{display:flex;align-items:flex-end;gap:14px}
-  #touch .pad-r{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-  #touch .pad-top{display:flex;align-items:center;gap:10px}
-  #touch .pad-pedals{display:flex;align-items:flex-end;gap:12px}
-  #touch .ps-btn{pointer-events:auto;border:1.5px solid rgba(255,255,255,.18);background:rgba(14,20,24,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f0f4f7;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .07s ease,background-color .08s,border-color .08s,color .08s}
-  #touch .ps-btn.steer{width:76px;height:76px;border-radius:22px}
-  #touch .ps-btn.util{width:46px;height:46px;border-radius:50%}
-  #touch .ps-btn.boost{border-color:rgba(79,184,255,.55);color:#75cbff}
-  #touch .ps-btn.pedal.brake{width:68px;height:72px;border-radius:20px;border-color:rgba(224,112,90,.5);color:#f39c8c}
-  #touch .ps-btn.pedal.gas{width:76px;height:96px;border-radius:22px;border-color:rgba(230,181,102,.6);color:#f2cb88}
-  #touch .ps-btn:active{transform:scale(.93);background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-  #touch .ps-btn.boost:active{background:#3aa8ff;border-color:#8ad9ff;color:#061826}
-  #touch .ps-btn.brake:active{background:#c94b36;border-color:#ea8570;color:#fff}
-  body.autogear #touch .gear{display:none}
+  #touch{display:flex;direction:ltr;position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));justify-content:space-between;pointer-events:none;align-items:flex-end}
+  #touch .pad-l{display:flex;align-items:center;gap:12px}
+  #touch .pad-r{display:grid;grid-template-columns:repeat(4,48px);grid-template-rows:48px 72px;gap:10px;align-items:end;justify-items:center}
+  #touch .ps-btn{pointer-events:auto;border:1.5px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(14,20,24,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#e8eef1;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .08s var(--ease),background-color .1s,border-color .1s,color .1s}
+  #touch .ps-btn.steer{width:76px;height:76px}
+  #touch .ps-btn.sm{width:46px;height:46px}
+  #touch .ps-btn.pedal{width:70px;height:70px}
+  #touch .pad-r .act{grid-column:1;grid-row:1}
+  #touch .pad-r [data-key=sdn]{grid-column:2;grid-row:1}
+  #touch .pad-r [data-key=sup]{grid-column:3;grid-row:1}
+  #touch .pad-r .boost{grid-column:4;grid-row:1;border-color:rgba(79,184,255,.45);color:#6ec6ff}
+  #touch .pad-r .brake{grid-column:1 / span 2;grid-row:2;border-color:rgba(224,112,90,.42);color:#f09482;justify-self:end;width:66px;height:66px}
+  #touch .pad-r .gas{grid-column:3 / span 2;grid-row:2;border-color:rgba(230,181,102,.52);color:#f0c783;justify-self:end;width:76px;height:76px}
+  #touch .ps-btn:active{transform:scale(.92);background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  #touch .ps-btn.boost:active{background:#3aa8ff;border-color:#78d2ff;color:#081826}
+  #touch .ps-btn.brake:active{background:#c94b36;border-color:#e87d68;color:#fff}
+  body.autogear #touch .pad-r .gear{display:none}
+  body.autogear #touch .pad-r{grid-template-columns:repeat(2,70px);grid-template-rows:48px 76px}
+  body.autogear #touch .pad-r .act{grid-column:1;grid-row:1;justify-self:end}
+  body.autogear #touch .pad-r .boost{grid-column:2;grid-row:1;justify-self:end}
+  body.autogear #touch .pad-r .brake{grid-column:1;grid-row:2;justify-self:end}
+  body.autogear #touch .pad-r .gas{grid-column:2;grid-row:2;justify-self:end}
+  #mini{bottom:auto;top:128px;width:104px;height:104px}
+  #speedo{bottom:96px;width:160px;height:160px}
+  #speedo.digital{height:68px;width:160px;bottom:110px}
+  #street{bottom:96px}
   #keybar{display:none}
 }
 
@@ -318,14 +318,13 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
   #card{top:52px;inset-inline-start:102px;max-width:min(280px,46vw);padding:6px 12px;font-size:13px}
   #mini{top:52px;left:max(10px,env(safe-area-inset-left));bottom:auto;width:78px;height:78px;border-width:2px}
   #touch{bottom:max(10px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}
-  #touch .pad-l{gap:12px}
-  #touch .ps-btn.steer{width:70px;height:70px;border-radius:20px}
-  #touch .ps-btn.util{width:42px;height:42px}
-  #touch .pad-r{gap:8px}
-  #touch .pad-top{gap:8px}
-  #touch .pad-pedals{gap:10px}
-  #touch .ps-btn.pedal.brake{width:62px;height:66px;border-radius:18px}
-  #touch .ps-btn.pedal.gas{width:70px;height:88px;border-radius:20px}
+  #touch .pad-l{gap:10px}
+  #touch .ps-btn.steer{width:68px;height:68px}
+  #touch .ps-btn.sm{width:42px;height:42px}
+  #touch .ps-btn.pedal.brake{width:60px;height:60px}
+  #touch .ps-btn.pedal.gas{width:68px;height:68px}
+  #touch .pad-r{grid-template-columns:repeat(4,44px);grid-template-rows:44px 68px;gap:7px}
+  body.autogear #touch .pad-r{grid-template-columns:repeat(2,64px);grid-template-rows:44px 68px;gap:8px}
   #speedo{left:50%;right:auto;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));width:118px;height:118px}
   #speedo.digital{width:148px;height:62px;bottom:max(10px,env(safe-area-inset-bottom))}
   #street{bottom:max(128px,calc(env(safe-area-inset-bottom) + 122px));height:26px;font-size:12px;max-width:44vw}
@@ -370,10 +369,12 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
   .ld i{height:36px}
 }
 @media (pointer:coarse) and (max-width:520px){
-  #touch .ps-btn.steer{width:64px;height:64px;border-radius:18px}
-  #touch .ps-btn.util{width:40px;height:40px}
-  #touch .ps-btn.pedal.brake{width:56px;height:60px;border-radius:16px}
-  #touch .ps-btn.pedal.gas{width:64px;height:80px;border-radius:18px}
+  #touch .ps-btn.steer{width:64px;height:64px}
+  #touch .ps-btn.sm{width:42px;height:42px}
+  #touch .ps-btn.pedal.brake{width:58px;height:58px}
+  #touch .ps-btn.pedal.gas{width:66px;height:66px}
+  #touch .pad-r{grid-template-columns:repeat(4,42px);grid-template-rows:42px 66px;gap:6px}
+  body.autogear #touch .pad-r{grid-template-columns:repeat(2,62px);grid-template-rows:42px 66px;gap:8px}
   #speedo{bottom:100px;width:128px;height:128px}
   #speedo.digital{height:54px;width:128px;bottom:100px}
   #street{bottom:100px;max-width:40vw}
