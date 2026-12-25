@@ -1,0 +1,232 @@
+{
+ "places": {
+  "omari_mosque": {
+   "name": "Great Omari Mosque",
+   "fact": "Gaza's largest and oldest mosque, in the old city. A temple, then a church, then a mosque, rebuilt many times. Its tall square minaret is Mamluk, and its walls mix Byzantine, Crusader and Mamluk arches. It was badly damaged in 2023.",
+   "ar": {
+    "name": "المسجد العمري الكبير",
+    "fact": "أكبر مساجد غزة وأقدمها، في البلدة القديمة. كان معبدًا ثم كنيسة ثم مسجدًا وأُعيد بناؤه مرات. مئذنته المربعة العالية مملوكية، وعقوده تجمع البيزنطي والصليبي والمملوكي. تضرر كثيرًا عام ٢٠٢٣."
+   }
+  },
+  "katib_mosque": {
+   "name": "Katib Wilayah Mosque",
+   "fact": "One of the old city's mosques, a few steps from the Great Omari Mosque.",
+   "ar": {
+    "name": "جامع كاتب ولاية",
+    "fact": "من مساجد البلدة القديمة، على بُعد خطوات من المسجد العمري الكبير."
+   }
+  },
+  "sayyid_hashim": {
+   "name": "Sayyid Hashim Mosque",
+   "fact": "Tradition says Hashim, the Prophet's great-grandfather, is buried here. It is why Gaza is also called Ghazzat Hashim.",
+   "ar": {
+    "name": "مسجد السيد هاشم",
+    "fact": "تقول الرواية إن هاشم جدّ النبي ﷺ مدفون هنا، ولهذا تُسمّى غزة أيضًا «غزة هاشم»."
+   }
+  },
+  "gaza_port": {
+   "name": "Gaza fishing port",
+   "fact": "A small harbour where families have fished for generations. Evenings, half the city comes to sit by the water.",
+   "ar": {
+    "name": "ميناء غزة",
+    "fact": "مرفأ صغير يصطاد منه الصيادون أبًا عن جد. في المساء تجلس نصف المدينة على الشاطئ."
+   }
+  },
+  "fish_market": {
+   "name": "Fish market",
+   "fact": "Where the morning catch is sold. Sardines are the everyday fish, and the best ones go early.",
+   "ar": {
+    "name": "سوق السمك",
+    "fact": "حيث يُباع صيد الصباح. السردين سمك الأيام العادية، وأفضل الأنواع تنتهي باكرًا."
+   }
+  },
+  "garden_gate": {
+   "name": "Al-Azhar Park",
+   "fact": "One of the green corners of a very dense city, popular for evening walks.",
+   "ar": {
+    "name": "حديقة الأزهر",
+    "fact": "ركن أخضر في مدينة شديدة الازدحام، يقصده الناس للتنزه في المساء."
+   }
+  },
+  "porphyrius": {
+   "name": "Saint Porphyrius Church",
+   "fact": "One of the oldest churches in the world still in use, Greek Orthodox, built in the 12th century over the tomb of Saint Porphyrius, a bishop of Gaza. Christians and Muslims of Gaza have always lived side by side around it.",
+   "ar": {
+    "name": "كنيسة القديس برفيريوس",
+    "fact": "من أقدم الكنائس العاملة في العالم، للروم الأرثوذكس، بُنيت في القرن الثاني عشر فوق ضريح القديس برفيريوس أسقف غزة. عاش حولها مسيحيو غزة ومسلموها جنبًا إلى جنب."
+   }
+  },
+  "holy_family": {
+   "name": "Holy Family Church",
+   "fact": "Gaza's Latin Catholic parish, with a school beside it. Its bells ring on feast days for a small and much-loved community.",
+   "ar": {
+    "name": "كنيسة العائلة المقدسة",
+    "fact": "رعية اللاتين الكاثوليك في غزة، وبجانبها مدرسة. تقرع أجراسها في الأعياد لجماعة صغيرة محبوبة."
+   }
+  },
+  "qasr_basha": {
+   "name": "Qasr al-Basha (Pasha's Palace)",
+   "fact": "A Mamluk palace in the Daraj quarter, also called Napoleon's Fortress because he stayed here in 1799. It is now the Gaza museum.",
+   "ar": {
+    "name": "قصر الباشا",
+    "fact": "قصر مملوكي في حي الدرج، ويُسمّى أيضًا قلعة نابليون لأنه أقام فيه عام ١٧٩٩. صار اليوم متحف غزة."
+   }
+  },
+  "palestine_square": {
+   "name": "Palestine Square",
+   "fact": "The busy heart of modern Gaza City: a round fountain, palms, and a tall pylon. Everyone arranges to meet here.",
+   "ar": {
+    "name": "ميدان فلسطين",
+    "fact": "قلب غزة الحديثة النابض: نافورة مستديرة ونخيل وبرج عالٍ. هنا يتواعد الجميع."
+   }
+  },
+  "unknown_soldier": {
+   "name": "Unknown Soldier Memorial",
+   "fact": "A tall stone memorial to the unknown soldiers, with flames at its corners. Families walk around it on Fridays.",
+   "ar": {
+    "name": "نصب الجندي المجهول",
+    "fact": "نصب حجري عالٍ للجندي المجهول، تتوهج مشاعل عند زواياه. تتمشى العائلات حوله أيام الجمعة."
+   }
+  },
+  "hammam_samra": {
+   "name": "Hammam al-Samra",
+   "fact": "An Ottoman bathhouse with small domes pierced by star-shaped light holes, one of the last old hammams still standing.",
+   "ar": {
+    "name": "حمّام السمرة",
+    "fact": "حمّام عثماني بقباب صغيرة تتخللها ثقوب ضوء نجمية، من آخر الحمّامات القديمة الباقية."
+   }
+  },
+  "souq_zawiya": {
+   "name": "Souq al-Zawiya (Gold Market)",
+   "fact": "The old city's gold and jewellery lane. Brides have come here for their gold for generations.",
+   "ar": {
+    "name": "سوق الزاوية (سوق الذهب)",
+    "fact": "زقاق الذهب والمجوهرات في البلدة القديمة. تأتي العرائس إليه لشراء الذهب جيلًا بعد جيل."
+   }
+  },
+  "qissariya": {
+   "name": "Al-Qissariya Market",
+   "fact": "A vaulted Ottoman covered market in the old city, cool and shady, selling cloth, spices and sweets.",
+   "ar": {
+    "name": "القيسارية",
+    "fact": "سوق عثماني مسقوف بالأقبية في البلدة القديمة، ظليل وبارد، يبيع الأقمشة والتوابل والحلويات."
+   }
+  },
+  "rashid_arch": {
+   "name": "Gaza seafront (Al-Rashid road)",
+   "fact": "The coast road with its colourful arches and big letters spelling Gaza, the favourite spot for photos beside the sea.",
+   "ar": {
+    "name": "كورنيش غزة (شارع الرشيد)",
+    "fact": "طريق الساحل بأقواسه الملونة وحروف «غزة» الكبيرة، المكان المفضل للصور بجانب البحر."
+   }
+  },
+  "fishing_pier": {
+   "name": "Old fishermen pier",
+   "fact": "A long timber pier where fishermen cast lines at dawn, its broken end half sunk in the sea.",
+   "ar": {
+    "name": "رصيف الصيادين القديم",
+    "fact": "رصيف خشبي طويل يرمي منه الصيادون صنانيرهم عند الفجر، ونهايته المتكسرة نصف غارقة في البحر."
+   }
+  }
+ },
+ "routes": [
+  {
+   "id": "sea",
+   "name": "Sea road at sunset",
+   "blurb": "From the fishing port south along the coast.",
+   "time": 1,
+   "via": [
+    "fish_market",
+    [
+     31.517,
+     34.43
+    ],
+    [
+     31.5075,
+     34.4305
+    ],
+    [
+     31.5,
+     34.433
+    ]
+   ],
+   "ar": {
+    "name": "طريق البحر عند الغروب",
+    "blurb": "من ميناء الصيادين جنوبًا على طول الساحل."
+   }
+  },
+  {
+   "id": "old",
+   "name": "Old city, morning",
+   "blurb": "Three mosques and the streets between them.",
+   "time": 0,
+   "via": [
+    "katib_mosque",
+    "omari_mosque",
+    "sayyid_hashim"
+   ],
+   "ar": {
+    "name": "البلدة القديمة صباحًا",
+    "blurb": "ثلاثة مساجد والأزقة التي بينها."
+   }
+  },
+  {
+   "id": "night",
+   "name": "Night lights",
+   "blurb": "Across town, from the park to the harbour.",
+   "time": 2,
+   "via": [
+    "garden_gate",
+    [
+     31.513,
+     34.448
+    ],
+    "omari_mosque",
+    [
+     31.519,
+     34.442
+    ],
+    "gaza_port"
+   ],
+   "ar": {
+    "name": "أضواء الليل",
+    "blurb": "عبر المدينة، من الحديقة إلى الميناء."
+   }
+  },
+  {
+   "id": "heart",
+   "name": "Heart of old Gaza",
+   "blurb": "A history walk: Omari mosque, the gold market, Saint Porphyrius, the pasha's palace and the old bath.",
+   "time": 0,
+   "via": [
+    "omari_mosque",
+    "qissariya",
+    "souq_zawiya",
+    "porphyrius",
+    "qasr_basha",
+    "hammam_samra"
+   ],
+   "ar": {
+    "name": "قلب غزة القديمة",
+    "blurb": "جولة في التاريخ: المسجد العمري، سوق الذهب، كنيسة القديس برفيريوس، قصر الباشا والحمّام القديم."
+   }
+  },
+  {
+   "id": "squares",
+   "name": "Squares and the sea",
+   "blurb": "From Palestine Square past the memorial to the beach arches and the old pier.",
+   "time": 1,
+   "via": [
+    "palestine_square",
+    "unknown_soldier",
+    "rashid_arch",
+    "fishing_pier",
+    "gaza_port"
+   ],
+   "ar": {
+    "name": "الميادين والبحر",
+    "blurb": "من ميدان فلسطين مرورًا بالنصب التذكاري إلى أقواس الكورنيش والرصيف القديم."
+   }
+  }
+ ]
+}
