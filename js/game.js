@@ -46,6 +46,7 @@ const radio = new LiveRadio();
 let radioAutoTimer = null;
 function syncRadioPill(st, station) {
   const pill = $('#radioPill');
+  $('#radioBtn')?.classList.toggle('on', !!(station && station.id !== 'off'));
   if (!pill) return;
   if (!S?.playing || !station || station.id === 'off') {
     pill.hidden = true;
@@ -1382,6 +1383,11 @@ const actions = {
   time() { setTime((S.time + 1) % TIMES.length); },
   camera() { travel.change('drive',true); S.cam = (S.cam + 1) % 4; ui.notify('camera'); },
   music() { const on = audio.toggleMusic(); S.musicOn = on; syncSoundButtons(); },
+  radio() {
+    const next = radio.next();
+    settings.set('radio', next.id);
+    syncRadioPill(radio.status, next);
+  },
   mute() { const m = audio.toggleMute(); radio.setMuted(real.muted); syncSoundButtons(); return m; },
   horn() { audio.horn(); ui.notify('horn'); },
   quality() { settings.setGfx((cfg.gfx + 1) % GFX.length); card(t('gfx'), t('lblGfx'), t('gfx' + cfg.gfx), 2500); },
