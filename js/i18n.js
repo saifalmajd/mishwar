@@ -62,7 +62,7 @@ Object.assign(STR.ar, {
   lblTraffic: 'كثافة السيارات', lblPeds: 'كثافة المشاة', descPedsReload: 'تسري عند البدء من جديد.', lblTime: 'وقت اليوم', time0: 'نهار', time1: 'غروب', time2: 'ليل', descTime: 'الوقت عند بدء التجوّل والتاكسي.',
   lblCredits: 'الخرائط والبيانات', creditsFull: 'الشوارع والمباني © مساهمو OpenStreetMap (ODbL).',
   creditsLink: 'OpenStreetMap', lblAbout: 'عن اللعبة', aboutText: 'مشوار: لعبة قيادة في شوارع غزة.',
-  lblCreator: 'المطوّر', creatorName: 'سيف المجد (Saif Almajd)',
+  lblCreator: 'المطوّر', creatorName: 'سيف المجد',
   lblContribute: 'ساهم في تطوير اللعبة', contributeText: 'مشوار مفتوح المصدر — نرحّب بمساهماتكم وأفكاركم على GitHub:',
   on: 'يعمل', off: 'متوقف', on2: 'مفعّل', off2: 'معطّل',
   // welcome

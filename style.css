@@ -67,7 +67,7 @@ svg{flex:none}
 
 /* ---------- main menu: a side panel over the flyover ---------- */
 #menu{position:fixed;inset:0;display:flex;pointer-events:none;overflow:hidden}
-#menu .side{pointer-events:auto;width:min(480px,100%);height:100%;overflow-y:auto;touch-action:pan-y;background:rgba(14,20,24,.88);padding:clamp(24px,5vh,48px) clamp(24px,3vw,40px);display:flex;flex-direction:column}
+#menu .side{pointer-events:auto;width:min(500px,100%);height:100%;overflow-y:auto;touch-action:pan-y;background:rgba(14,20,24,.88);padding:clamp(24px,5vh,48px) clamp(24px,3vw,40px);display:flex;flex-direction:column}
 .brand{display:flex;align-items:center;gap:12px;color:var(--accent)}
 .brand .names{display:flex;align-items:baseline;gap:12px}
 h1{font-family:var(--arab);font-size:clamp(56px,9vh,80px);line-height:1.1;font-weight:700;color:var(--t1);word-spacing:.3em}
@@ -369,7 +369,7 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
   .seg button{min-height:36px;padding:0 12px;font-size:13px;min-width:0;flex:1 1 auto}
   .slider{width:100%}
   .pbtn{min-height:44px;padding:6px 10px;gap:12px;font-size:14px}
-  #menu .side{width:min(440px,86vw);max-height:96dvh;margin:auto 0;padding:12px 18px}
+  #menu .side{width:min(500px,88vw);max-height:96dvh;margin:auto 0;padding:12px 18px}
   .creator-card{padding:8px 10px;margin-top:10px}
   .creator-card img{width:34px;height:34px}
 }
@@ -416,7 +416,7 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
 }
 .ld{margin:auto;align-items:center;text-align:center}.ld progress{width:80%;height:7px;accent-color:var(--accent)}
 #view{touch-action:none}
-#menu .side{width:min(410px,100%);background:rgba(13,30,34,.91);padding-block:clamp(16px,3vh,36px)}
+#menu .side{width:min(500px,100%);background:rgba(13,30,34,.91);padding-block:clamp(16px,3vh,36px)}
 #modes{margin-top:18px}
 .mode{padding:9px 13px;min-height:54px}
 .mode:nth-child(n+5){min-height:42px}
