@@ -70,16 +70,20 @@
   <canvas id="speedo" width="520" height="520"></canvas>
   <div id="touch">
     <div class="pad-l">
-      <button class="ps-btn steer" data-key="left" data-ic="left" data-s="28" aria-label="left"></button>
-      <button class="ps-btn steer" data-key="right" data-ic="right" data-s="28" aria-label="right"></button>
+      <button class="ps-btn steer" data-key="left" data-ic="left" data-s="32" aria-label="left"></button>
+      <button class="ps-btn steer" data-key="right" data-ic="right" data-s="32" aria-label="right"></button>
     </div>
     <div class="pad-r">
-      <button class="ps-btn sm act" data-act="horn" data-ttl="horn"><span data-ic="horn" data-s="18"></span></button>
-      <button class="ps-btn sm gear" data-key="sdn" data-ic="down" data-s="18" aria-label="shift down"></button>
-      <button class="ps-btn sm gear" data-key="sup" data-ic="up" data-s="18" aria-label="shift up"></button>
-      <button class="ps-btn sm boost" data-key="turbo" data-ic="bolt" data-s="20" aria-label="turbo"></button>
-      <button class="ps-btn pedal brake" data-key="down" aria-label="brake"><span data-ic="brake" data-s="24"></span></button>
-      <button class="ps-btn pedal gas" data-key="up" aria-label="accelerate"><span data-ic="gas" data-s="28"></span></button>
+      <div class="pad-top">
+        <button class="ps-btn util act" data-act="horn" data-ttl="horn"><span data-ic="horn" data-s="18"></span></button>
+        <button class="ps-btn util gear" data-key="sdn" data-ic="down" data-s="18" aria-label="shift down"></button>
+        <button class="ps-btn util gear" data-key="sup" data-ic="up" data-s="18" aria-label="shift up"></button>
+        <button class="ps-btn util boost" data-key="turbo" data-ic="bolt" data-s="20" aria-label="turbo"></button>
+      </div>
+      <div class="pad-pedals">
+        <button class="ps-btn pedal brake" data-key="down" aria-label="brake"><span data-ic="brake" data-s="26"></span></button>
+        <button class="ps-btn pedal gas" data-key="up" aria-label="accelerate"><span data-ic="gas" data-s="30"></span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -91,6 +95,7 @@
 </aside>
 <dialog id="passport"><button class="ib dismiss" data-ic="close"></button><h2></h2><input type="search" dir="auto"><div class="leaves"></div></dialog>
 <div id="bigmap"  hidden><canvas id="big"></canvas><p data-t="mapHint"></p></div>
+<div id="rotate" hidden><div class="rot-card"><span data-ic="rotate" data-s="48"></span><b>أدر الهاتف للوضع الأفقي</b><small>Rotate your phone to landscape to play</small></div></div>
 <div id="loading"><div class="ld"><b>مشوار</b><progress max="100" value="0"></progress><span data-t="loading">نبني الشوارع…</span></div></div>
 <script type="module" src="js/game.js"></script>
 </body>

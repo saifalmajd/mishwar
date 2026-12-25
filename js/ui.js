@@ -80,6 +80,7 @@ const IC = {
   bolt: '<path d="M13 2L4 14h7l-1 8 10-12h-7z"/>',
   gas: '<path d="M12 19V5M6 11l6-6 6 6"/><path d="M7 20h10"/>',
   brake: '<rect x="6" y="4" width="12" height="16" rx="3"/><path d="M9 9h6M9 13h6"/>',
+  rotate: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 18h.01M3 12a9 9 0 0 1 9-9l-2 2M21 12a9 9 0 0 1-9 9l2-2"/>',
 };
 export const icon = (n, s = 24) => `<svg data-i="${n}" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
 const paintIcons = (root = document) => { for (const e of root.querySelectorAll('[data-ic]')) e.innerHTML = icon(e.dataset.ic, +e.dataset.s || 24); };
