@@ -188,7 +188,7 @@ export function makePeople(THREE, scene, graph, opts = {}) {
   for (let i = 0; i < CAP; i++) {
     people.push({
       i, leader: -1, hasF: -1, kind: 'man', child: false, vendor: false, vi: -1, old: false,
-      hidden: true, state: 0, timer: 0, nextStop: rnd(5, 40), kt: 0, kvx: 0, kvz: 0, dodge: 0, ex: 0, spin: 0,
+      hidden: true, state: 0, timer: 0, nextStop: rnd(5, 40), dodge: 0, ex: 0, spin: 0,
       fox: 0, foz: 0, a: null, b: null, t: 0, L: 1, dx: 0, dz: 1, w: 8, side: 1, off: 4, fs: 1,
       tc: -1, willCross: false, cross: 0, latK: 4, cxw: 0, czw: 0, wait: 0, vx: 0, vz: 0,
       speed: 1.3, px: 0, pz: 0, yaw: 0, faceYaw: 0, phase: rnd(0, 6.28), amp: 0, rate: 6, gest: 0, idle: 0,
@@ -526,7 +526,7 @@ export function makePeople(THREE, scene, graph, opts = {}) {
       } else {
         followerTarget(p, l, _t);
         tx = _t.x; tz = _t.z;
-        p.state = l.state === 1 ? 1 : (p.state === 2 ? 2 : 0);
+        p.state = l.state === 1 ? 1 : 0;
       }
 
       // ---- visual motion
@@ -592,7 +592,7 @@ export function makePeople(THREE, scene, graph, opts = {}) {
         if (p.state === 3) look = 0.9 * Math.sin(p.wait * 2.1 + i);
         if (p.cane) { a1R = -0.05 + 0.18 * Math.sin(p.phase) * amp; a2R = a1R + 0.25; }
       }
-      if (p.state !== 2) {
+      {
         const eL = L1 * Math.cos(t1L) + L2 * Math.cos(t2L), eR = L1 * Math.cos(t1R) + L2 * Math.cos(t2R);
         yoff = (Math.max(eL, eR) - (L1 + L2)) * sY;
       }
@@ -689,12 +689,12 @@ export function makePeople(THREE, scene, graph, opts = {}) {
 
   // counts per behaviour, handy for debugging
   function stats() {
-    const o = { alive: 0, walking: 0, standing: 0, waiting: 0, crossing: 0, down: 0, vendors: 0, kids: 0, elders: 0 };
+    const o = { alive: 0, walking: 0, standing: 0, waiting: 0, crossing: 0, vendors: 0, kids: 0, elders: 0 };
     for (const p of people) {
       if (p.hidden) continue;
       o.alive++;
       if (p.vendor) o.vendors++;
-      else if (p.state === 0) o.walking++; else if (p.state === 1) o.standing++; else if (p.state === 3) o.waiting++; else if (p.state === 4) o.crossing++; else if (p.state === 2) o.down++;
+      else if (p.state === 0) o.walking++; else if (p.state === 1) o.standing++; else if (p.state === 3) o.waiting++; else if (p.state === 4) o.crossing++;
       if (p.child) o.kids++;
       if (p.old) o.elders++;
     }
@@ -703,11 +703,11 @@ export function makePeople(THREE, scene, graph, opts = {}) {
 
   return {
     update, ahead, setDensity, setTrafficProbe, stats, dispose,
-    // position [x, z, yaw] of the first person in a state ('waiting' | 'crossing' | 'down' | 'vendor' | 'elder' | 'child'), or null
+    // position [x, z, yaw] of the first person in a state ('waiting' | 'crossing' | 'vendor' | 'elder' | 'child'), or null
     find(what) {
       for (const p of people) {
         if (p.hidden) continue;
-        const ok = what === 'vendor' ? p.vendor : what === 'elder' ? p.old : what === 'child' ? p.child : p.state === { waiting: 3, crossing: 4, down: 2, standing: 1 }[what] && !p.vendor;
+        const ok = what === 'vendor' ? p.vendor : what === 'elder' ? p.old : what === 'child' ? p.child : p.state === { waiting: 3, crossing: 4, standing: 1 }[what] && !p.vendor;
         if (ok) return [p.px, p.pz, p.yaw];
       }
       return null;

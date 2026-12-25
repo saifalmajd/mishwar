@@ -83,10 +83,6 @@ Object.assign(STR.ar, {
   hintLug: 'المحرك يختنق. اخفض الترس بـ Q.', hintLugT: 'المحرك يختنق. اضغط سهم الأسفل لخفض الترس.',
   hintStuck: 'عالق؟ اضغط R لإعادة السيارة إلى الطريق.', hintStuckT: 'عالق؟ افتح القائمة ثم «إعادة الجولة».',
   hintMap: 'اضغط M لفتح الخريطة والانتقال إلى أي مكان.', hintMapT: 'المس الخريطة المصغّرة لفتحها.',
-  // pedestrians / strikes
-  strikes: 'المخالفات', warnPeds: 'انتبه للمشاة', warnPeds2: 'مخالفة أخرى', warnPedsSub: (a, b) => `المخالفة ${a} من ${b}. خفّف السرعة وابتعد عن الأرصفة.`, warnLast: (a, b) => `المخالفة ${a} من ${b}. مخالفة واحدة أخرى وتُخرَج من اللعبة.`,
-  removedTitle: 'تم إخراجك من اللعبة', removedMsg: 'الحفاظ على أرواح الناس أولاً.', removedSub: (n) => `صدمتَ المشاة ${n} مرات. في الشارع، لكل إنسان أهلٌ ينتظرونه.`,
-  removedMenu: 'العودة إلى القائمة', removedAgain: 'جولة جديدة',
   gearboxTitle: 'ناقل الحركة',
   dir0: 'شمال', dir1: 'شمال شرق', dir2: 'شرق', dir3: 'جنوب شرق', dir4: 'جنوب', dir5: 'جنوب غرب', dir6: 'غرب', dir7: 'شمال غرب',
 });
@@ -135,9 +131,6 @@ Object.assign(STR.en, {
   hintLug: 'The engine is lugging. Shift down with Q.', hintLugT: 'The engine is lugging. Tap the down arrow to shift down.',
   hintStuck: 'Stuck? Press R to put the car back on the road.', hintStuckT: 'Stuck? Open the menu and choose "Restart drive".',
   hintMap: 'Press M to open the map and jump anywhere.', hintMapT: 'Touch the minimap to open it.',
-  strikes: 'Violations', warnPeds: 'Watch for pedestrians', warnPeds2: 'Another violation', warnPedsSub: (a, b) => `Violation ${a} of ${b}. Slow down and keep away from the pavements.`, warnLast: (a, b) => `Violation ${a} of ${b}. One more and you are removed from the game.`,
-  removedTitle: 'You have been removed from the game', removedMsg: "Protecting people's lives comes first.", removedSub: (n) => `You struck pedestrians ${n} times. On the street, everyone has a family waiting for them.`,
-  removedMenu: 'Back to the menu', removedAgain: 'New drive',
   gearboxTitle: 'Gearbox',
   dir0: 'N', dir1: 'NE', dir2: 'E', dir3: 'SE', dir4: 'S', dir5: 'SW', dir6: 'W', dir7: 'NW',
 });

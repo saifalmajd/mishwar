@@ -368,3 +368,13 @@ body[data-travel=fly] #touch button.sm[data-key]{display:block}
 .shooting #hud{visibility:hidden}
 @media(max-width:410px){#bar .ib{width:34px}#travel{width:80px}}
 @media(min-width:561px) and (max-width:825px){#bar .opt2{display:none}#bar .mob{display:flex}}
+#journal summary{cursor:pointer;color:var(--accent);font-size:14px;margin-bottom:9px}
+@media(max-width:760px){
+ #journal{max-height:38dvh;padding:14px;inset-inline-start:4vw}
+ #journal h2{font-size:21px}
+ #journal p{font-size:14px;margin-block:6px}
+ #journal footer{position:sticky;bottom:0;background:var(--s1);border-radius:8px}
+ #hud:has(#journal:not([hidden])) #mini{display:none}
+}
+@media(max-width:390px){body[data-travel=fly] #touch>div:last-child{flex-wrap:wrap;width:160px}}
+@media(max-height:520px){#journal{top:68px;max-height:60dvh;width:42vw}}

@@ -335,6 +335,10 @@ export async function buildWorld(data, opts = {}) {
       walls.add(ax, az, bx, bz);
       const rx = -(bz - az) / L, rz = (bx - ax) / L; // water side
       const q = (d, y) => [ax + rx * d, y, az + rz * d], r2 = (d, y) => [bx + rx * d, y, bz + rz * d];
+      if(i){
+        const [px,pz]=p[i-1], length=Math.hypot(ax-px,az-pz)||1;
+        beachS.tri(q(0,.025),q(-22,.025),[ax+22*(az-pz)/length,.025,az-22*(ax-px)/length],sandCol);
+      }
       beachS.tri(q(0, 0.025), r2(0, 0.025), r2(-22, 0.025), sandCol);
       beachS.tri(q(0, 0.025), r2(-22, 0.025), q(-22, 0.025), sandCol);
       const u0 = along / 30, u1 = (along + L) / 30;
@@ -361,9 +365,11 @@ export async function buildWorld(data, opts = {}) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
       THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`
         vec2 uv=mat2(.78,.63,-.63,.78)*vNormalMapUv;
-        mapN.xy+=.6*(texture2D(normalMap,uv*2.71).xy*2.-1.);
-        mapN.xy+=.36*(texture2D(normalMap,uv*6.13).xy*2.-1.);
-        mapN.xy*=normalScale;
+        vec2 bend=texture2D(normalMap,uv*.14).xy-.5;
+        mapN.xy=texture2D(normalMap,vNormalMapUv+bend*.8).xy*2.-1.;
+        mapN.xy+=.8*(texture2D(normalMap,uv*2.71+bend).xy*2.-1.);
+        mapN.xy+=.62*(texture2D(normalMap,uv*6.13).xy*2.-1.);
+        mapN.xy*=normalScale*vec2(.65,1.);
       `));
   };
   group.add(sea);
@@ -980,7 +986,8 @@ export async function buildWorld(data, opts = {}) {
   let requested=false;
   const clock = { t: 0 };
   return {
-    group, walls, roads, marks, clouds, props, half: data.half, night(on) {
+    group, walls, roads, marks, clouds, props,
+    occluders:blocks.filter(m=>m.userData.roof || wallMats.includes(m.material)), half: data.half, night(on) {
       if(on>.35 && !requested){
         requested=true;
         sets.forEach((f,i)=>f.loadLights?.().then(tex=>{

@@ -199,7 +199,14 @@ function updateLamps(dt) {
 }
 
 const graph = makeGraph(world.roads);
-S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: new Set(JSON.parse(localStorage.getItem('mishwar.gaza') || '[]')), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0 };
+function savedStamps(){
+  try {
+    const ids=JSON.parse(localStorage.getItem('mishwar.gaza'));
+    if(Array.isArray(ids))return new Set(ids.filter(id=>world.marks.some(m=>m.id===id)));
+  } catch { /* storage disabled */ }
+  return new Set();
+}
+S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: savedStamps(), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0 };
 const ui = initUI({
   S: () => S, PLACES, begin, passport(){begin('roam');travel.openBook();}, travel(mode) { begin('roam'); travel.change(mode); if(mode==='fly')travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l),
@@ -557,6 +564,7 @@ function togglePhoto(){
   photo.hidden=!photo.hidden;
   document.body.classList.toggle('shooting',!photo.hidden);
   if(photo.hidden)return;
+  $('#more').hidden=true;
   for(const k in keys)keys[k]=false;
   $('#journal').hidden=true;
   S.reveal=null;
@@ -586,10 +594,12 @@ addEventListener('keydown', (e) => {
   if(S.paused && ['Escape','KeyP'].includes(e.code) && !$('#pause').hidden){ actions.resume(); return; }
   if (!S.playing && e.code==='Escape') $('#skip').click();
   if (!S.playing || ui.modalOpen()) return;
-  if(e.code==='KeyG' || (e.code==='Escape'&&!$('#photo').hidden)){togglePhoto();return;}
+  if(e.target.closest('button,a') && ['Enter','Space'].includes(e.code))return;
+  if(e.code==='KeyG' || (e.code==='Escape'&&!photo.hidden)){if(!e.repeat)togglePhoto();return;}
+  if(!photo.hidden && !['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;
   if(!$('#bigmap').hidden){if(['Escape','KeyM'].includes(e.code))actions.map();return;}
   if(travel.key(e))return;
-  if (S.paused) { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); actions.resume(); } return; }
+  if(S.paused)return;
   if(!photo.hidden && travel.mode==='drive')return;
   const k = KEYMAP[e.code];
   if (k) { keys[k] = true; e.preventDefault(); return; }
@@ -1036,8 +1046,9 @@ $('#big').onclick = (e) => {
     else {travel.change('walk');placeOn(nearestNode(x,z),x,z);travel.change('walk',true);}
     return;
   }
-  const n = m ? nearestNode(m.x, m.z, (_, d) => d > m.reach + 15) : nearestNode(x, z);
-  if (n) { placeOn(n, m ? m.x : n.out[0].to.x, m ? m.z : n.out[0].to.z); snapCamera(); }
+  const n = nearestNode(x,z);
+  if(m){$('#bigmap').hidden=true;travel.change('fly');travel.go(m);return;}
+  if(n){placeOn(n,n.out[0].to.x,n.out[0].to.z);S.reveal=null;snapCamera();}
   $('#bigmap').hidden = true;
 };
 $('#bigmap').addEventListener('click', (e) => { if (e.target.id !== 'big') $('#bigmap').hidden = true; });
@@ -1196,7 +1207,7 @@ const actions = {
   horn() { audio.horn(); ui.notify('horn'); },
   quality() { settings.setGfx((cfg.gfx + 1) % GFX.length); card(t('gfx'), t('lblGfx'), t('gfx' + cfg.gfx), 2500); },
   reset() { const n = nearestNode(S.x, S.z); placeOn(n, n.x + Math.sin(S.h), n.z + Math.cos(S.h)); },
-  map() { const m = $('#bigmap'); m.hidden = !m.hidden; if (!m.hidden) { bigMap(); ui.notify('map'); } },
+  map() { for(const k in keys)keys[k]=false; const m = $('#bigmap'); m.hidden = !m.hidden; if (!m.hidden) { bigMap(); ui.notify('map'); } },
 };
 /* phone: the secondary buttons live in one menu */
 const more = $('#more');
@@ -1204,12 +1215,13 @@ const MORE = [['time', 'time'], ['job', 'job'], ['cruise', 'cruise'], ['map', 'm
 function drawMore() {
   more.replaceChildren(...MORE.map(([act, ttl]) => {
     const b = document.createElement('button'); b.type = 'button';
+    if(travel.mode!=='drive' && ['job','cruise'].includes(act))return null;
     const on = act === 'job' ? $('#jobBtn').classList.contains('on') : act === 'cruise' ? S.cruise : act === 'music' ? S.musicOn : false;
     b.classList.toggle('on', !!on);
     b.innerHTML = icon(act === 'mute' ? (real.muted ? 'mute' : 'sound') : act) + '<span></span>'; b.lastChild.textContent = t(ttl).split(' ·')[0];
     b.onclick = () => { more.hidden = true; actions[act](); };
     return b;
-  }));
+  }).filter(Boolean));
 }
 addEventListener('pointerdown', (e) => { if (!more.hidden && !e.target.closest('#more,#moreBtn')) more.hidden = true; }, true);
 for (const el of document.querySelectorAll('[data-act]')) el.addEventListener('click', () => { actions[el.dataset.act](); el.blur(); });
@@ -1229,7 +1241,7 @@ function tick(now) {
   const offsetY=compact?(panelOpen?-innerHeight*.18:!S.playing?innerHeight*.29:0):0;
   if(camera.view?.offsetX!==offsetX || camera.view?.offsetY!==offsetY || camera.view?.width!==innerWidth || camera.view?.height!==innerHeight)
     camera.setViewOffset(innerWidth,innerHeight,offsetX,offsetY,innerWidth,innerHeight);
-  if (S.paused) { /* frozen: keep drawing the last frame */ } else if (S.playing) {
+  if (S.paused) { /* retain the scene under the pause sheet */ } else if (S.playing) {
     if($('#photo').hidden) {
       hour=(hour+dt/60)%24;
       if(frame%6===0)daylight();
@@ -1244,7 +1256,7 @@ function tick(now) {
       S.car.group.visible=false;
       S.beacon.visible=false;
       for(const r of rings)r.visible=false;
-      if(frame%3===0)miniMap();
+      if(frame%3===0 && cfg.minimap)miniMap();
     }
     if(photo.hidden)moveTraffic(dt);
 
@@ -1254,21 +1266,21 @@ function tick(now) {
     { const cf = new THREE.Vector3(); camera.getWorldDirection(cf); const cl = Math.hypot(cf.x, cf.z) || 1; S.people?.update(dt, S.x, S.z, Math.hypot(S.v.x, S.v.z), lampsNight, cf.x / cl, cf.z / cl); S.view = [cf.x / cl, cf.z / cl]; }
 
     if(driving) {
-    const [p, l] = S.free || cameraTarget();
-    travel.orbitCar(p,l);
-    if (S.reveal && S.cam === 0 && !S.free) { revealCam(dt, p, l); S.camPos.copy(p); } else S.camPos.lerp(p, Math.min(1, S.free ? 1 : dt * (S.cam === 1 ? 40 : 6)));
-    camera.position.copy(S.camPos);
-    camera.lookAt(l);
-    const kmh = Math.abs(fwd) * 3.6, fovT = travel.zoom-2 + Math.min(18, kmh * 0.1) + (camera.aspect < 0.8 ? 14 : 0);
-    if(!photo.hidden)S.fov=travel.zoom;
-    else S.fov += (fovT - S.fov) * Math.min(1, dt * 3);
-    if (Math.abs(camera.fov - S.fov) > 0.05) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
-    if (!reduced.matches && cfg.shake && kmh > 70) camera.position.y += Math.sin(now / 37) * 0.004 * (kmh - 70);
-    S.car.group.visible = S.cam !== 1;
-    speedo(kmh, fwd, keys.up, dt);
-    if ((keysT += dt) > 20 && !document.body.classList.contains('keysgone')) document.body.classList.add('keysgone');
-    if (frame % 3 === 0) miniMap();
-    ui.tick(dt, { kmh, rpm: eng.rpm, gear: eng.gear, gas: !!keys.up && !S.cruise, auto: eng.auto, keys, job: !!(S.job || S.drive) });
+      const [p, l] = cameraTarget();
+      travel.orbitCar(p,l);
+      if (S.reveal && S.cam === 0) { revealCam(dt, p, l); S.camPos.copy(p); } else S.camPos.lerp(p, Math.min(1, dt * (S.cam === 1 ? 24 : 6)));
+      camera.position.copy(S.camPos);
+      camera.lookAt(l);
+      const kmh = Math.abs(fwd) * 3.6, fovT = travel.zoom-2 + Math.min(18, kmh * 0.1) + (camera.aspect < 0.8 ? 14 : 0);
+      if(!photo.hidden)S.fov=travel.zoom;
+      else S.fov += (fovT - S.fov) * Math.min(1, dt * 3);
+      if (Math.abs(camera.fov - S.fov) > 0.05) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
+      if (!reduced.matches && cfg.shake && kmh > 70) camera.position.y += Math.sin(now / 37) * 0.004 * (kmh - 70);
+      S.car.group.visible = S.cam !== 1;
+      speedo(kmh, fwd, keys.up, dt);
+      if ((keysT += dt) > 20 && !document.body.classList.contains('keysgone')) document.body.classList.add('keysgone');
+      if (frame % 3 === 0 && cfg.minimap) miniMap();
+      ui.tick(dt, { kmh, rpm: eng.rpm, gear: eng.gear, gas: !!keys.up && !S.cruise, auto: eng.auto, keys, job: !!(S.job || S.drive) });
     }
     if (frame % 15 === 0) {
       const bearing = ((Math.atan2(Math.sin(S.h), -Math.cos(S.h)) * 180) / Math.PI + 360) % 360;
