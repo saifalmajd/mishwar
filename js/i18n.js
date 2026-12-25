@@ -112,6 +112,7 @@ Object.assign(STR.ar, {
   btnHorn: 'المنبّه',
   btnMute: 'كتم الصوت',
   btnSynthMusic: 'موسيقى العود المحلية',
+  contributeBtn: 'ساهم على GitHub',
 });
 
 Object.assign(STR.en, {
@@ -187,6 +188,7 @@ Object.assign(STR.en, {
   btnHorn: 'Horn',
   btnMute: 'Mute all',
   btnSynthMusic: 'Built-in oud music',
+  contributeBtn: 'Contribute on GitHub',
 });
 
 export let lang = (() => { try { return localStorage.getItem('mishwar.lang') || 'ar'; } catch { return 'ar'; } })();
