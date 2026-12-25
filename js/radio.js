@@ -79,6 +79,19 @@ export class LiveRadio {
     return this.play(nextSt.id);
   }
 
+  pause() {
+    if (this.stationId === 'off') return;
+    try { this.el.pause(); } catch { /* ignore */ }
+  }
+
+  resume() {
+    if (this.stationId === 'off') return;
+    try {
+      const p = this.el.play();
+      if (p && p.catch) p.catch(() => { /* user gesture may be required */ });
+    } catch { /* ignore */ }
+  }
+
   stop() {
     this.stationId = 'off';
     try {

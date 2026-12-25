@@ -491,12 +491,12 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
       } else travel(innerWidth / 2, innerHeight / 2);
     } else if (['Equal', 'Minus'].includes(c)) zoom = clamp(zoom + (c === 'Equal' ? -4 : 4), 24, 94);
     else if (c === 'Escape' && !panel.hidden) panel.querySelector('button').click();
-    else if (c.startsWith('Arrow') && (mode !== 'drive' || e.shiftKey)) {
+    else if (c.startsWith('Arrow') && mode !== 'drive') {
       const dx = (c === 'ArrowRight') - (c === 'ArrowLeft'),
         dy = (c === 'ArrowDown') - (c === 'ArrowUp');
       if (mode === 'tour' && dx) visit(stop + dx);
-      else if (e.shiftKey && mode !== 'drive') pan(dx * 60, dy * 60);
-      else rotate(-dx * 18, (mode === 'drive' ? -dy : dy) * 18);
+      else if (e.shiftKey) pan(dx * 60, dy * 60);
+      else rotate(-dx * 18, dy * 18);
     } else if (mode !== 'drive' && ['KeyQ', 'KeyE'].includes(c)) keys[c === 'KeyE' ? 'rise' : 'lower'] = true;
     else if (mode !== 'drive' && ['KeyJ', 'KeyF', 'KeyC', 'KeyR', 'KeyV', 'KeyH'].includes(c)) return true;
     else return false;

@@ -224,9 +224,10 @@ export function initUI(ctx) {
     radio: () => {
       const statusEl = el('div', 'radio-status');
       const updateStatus = (st, station) => {
+        const node = $('.radio-status', sheet) || statusEl;
         const key = st === 'playing' ? 'radioStatusPlaying' : st === 'loading' ? 'radioStatusLoading' : st === 'error' ? 'radioStatusError' : 'radioStatusIdle';
-        statusEl.textContent = station && station.id !== 'off' ? `${lang === 'ar' ? station.ar : station.name} · ${t(key)}` : t(key);
-        statusEl.dataset.st = st || 'idle';
+        node.textContent = station && station.id !== 'off' ? `${lang === 'ar' ? station.ar : station.name} · ${t(key)}` : t(key);
+        node.dataset.st = st || 'idle';
       };
       if (ctx.radio) updateStatus(ctx.radio.status, ctx.radio.current());
       const list = el('div', 'plist');
@@ -325,6 +326,14 @@ export function initUI(ctx) {
   function openSettings() { settingsFrom = !pause.hidden ? 'pause' : null; buildSettings(); show(sheet, '.stabs .on'); }
   function closeSettings() { hide(sheet); }
   sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSettings(); });
+  // Live-update radio status inside Settings while the sheet is open
+  ctx.radio?.onStatus?.((st, station) => {
+    const node = !sheet.hidden && $('.radio-status', sheet);
+    if (!node) return;
+    const key = st === 'playing' ? 'radioStatusPlaying' : st === 'loading' ? 'radioStatusLoading' : st === 'error' ? 'radioStatusError' : 'radioStatusIdle';
+    node.textContent = station && station.id !== 'off' ? `${lang === 'ar' ? station.ar : station.name} · ${t(key)}` : t(key);
+    node.dataset.st = st || 'idle';
+  });
 
   /* ----- welcome card (first run) ----- */
   const welcome = mkModal('welcome', 'solid');
