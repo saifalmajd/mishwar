@@ -282,10 +282,28 @@ function mergeGeos(list) {
   return out;
 }
 
+// WebP exports of facades.js. Defer light masks until the first dusk.
+async function loadWalls() {
+  const loader=new THREE.TextureLoader();
+  const texture=async file=>{
+    const t=await loader.loadAsync('data/facades/'+file+'.webp');
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.colorSpace=THREE.SRGBColorSpace;
+    t.anisotropy=8;
+    return t;
+  };
+  try {
+    return await Promise.all(Array.from({length:10},async (_,i)=>({
+      map:await texture(i),loadLights:()=>texture(i+'-light')
+    })));
+  } catch {
+    return (await import('./facades.js')).makeFacades(THREE);
+  }
+}
+
 export async function buildWorld(data, opts = {}) {
   const group = new THREE.Group(), walls = new Walls();
-  const [fMod, sMod, pMod] = await Promise.all([optional('./facades.js'), optional('./signs.js'), optional('./places.js')]);
-  const facades = (fMod && tryRun(() => fMod.makeFacades(THREE), null)) || null;
+  const [facades, sMod, pMod] = await Promise.all([loadWalls(), optional('./signs.js'), optional('./places.js')]);
   const signs = (sMod && tryRun(() => sMod.makeSigns(THREE), null)) || [];
   const C = (h) => new THREE.Color(h);
   const [hw, hh] = data.half;
@@ -432,6 +450,13 @@ export async function buildWorld(data, opts = {}) {
   sets.forEach((f) => {
     const m = lit({ map: f.map, color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide, vertexColors: true });
     m.bumpMap = f.map; m.bumpScale = 0.7; m.envMapIntensity = 0.5;
+    if(f.loadLights) {
+      m.emissive.set(0xffdfae);m.emissiveIntensity=0;
+      // A black placeholder preserves the shader variant while masks stream.
+      m.emissiveMap=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);
+      m.emissiveMap.needsUpdate=true;
+      night.push(m);
+    }
     if (f.emissiveMap) { m.emissiveMap = f.emissiveMap; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0; night.push(m); }
     wallMats.push(m);
   });
@@ -518,6 +543,7 @@ export async function buildWorld(data, opts = {}) {
   for (const ch of chunks.values()) {
     ch.walls.forEach((s, i) => { if (!s.empty) { const m = s.mesh(wallMats[i]); m.castShadow = m.receiveShadow = true; group.add(m); } });
     const m = ch.roof.mesh(roofMat);
+    m.userData.roof=true;
     m.castShadow = m.receiveShadow = true;
     group.add(m);
   }
@@ -951,9 +977,16 @@ export async function buildWorld(data, opts = {}) {
       `);
     };
   }
+  let requested=false;
   const clock = { t: 0 };
   return {
     group, walls, roads, marks, clouds, props, half: data.half, night(on) {
+      if(on>.35 && !requested){
+        requested=true;
+        sets.forEach((f,i)=>f.loadLights?.().then(tex=>{
+          const m=wallMats[i];m.emissiveMap.dispose();m.emissiveMap=tex;
+        }).catch(console.warn));
+      }
       for (const m of night) m.emissiveIntensity = m === lampHead ? on * 4 : on;
       cloudMat.color.set(on > 0.6 ? 0x2a3550 : on > 0.2 ? 0xffe3cc : 0xffffff);
       cloudMat.opacity = on > 0.6 ? 0.5 : 0.92;

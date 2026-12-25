@@ -126,6 +126,24 @@ lamp.position.set(0, 1.1, 1.8);
 lamp.target.position.set(0, 0, 18);
 car.group.add(lamp, lamp.target);
 scene.add(car.group);
+// Cockpit geometry is camera-local. Keep the near plane clear of the steering rim.
+scene.add(camera);
+const cockpit=new THREE.Group();
+camera.add(cockpit);
+const leather=new THREE.MeshStandardMaterial({color:0x22252a,roughness:.72});
+const rim=new THREE.Mesh(new THREE.TorusGeometry(.178,.019,10,40),leather);
+rim.position.set(-.095,-.315,-.53);cockpit.add(rim);
+const hub=new THREE.Mesh(new THREE.BoxGeometry(.31,.062,.047),leather);
+rim.add(hub);
+for(const [w,h,d,x,y,z,c] of [
+  [2.4,.19,.38,0,-.43,-.88,0x26272c],
+  [2.4,.009,.02,0,-.339,-.68,0x9b8e79],
+  [2.2,.055,.65,0,-.418,-1.29,0x92221d]
+]){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));
+  m.position.set(x,y,z);cockpit.add(m);
+}
+cockpit.visible=false;
 
 // transparent effects live in one group so the ambient-occlusion depth pass can skip them
 const fx = new THREE.Group();
@@ -489,7 +507,7 @@ function moveTraffic(dt) {
     if (t.parked) {
       // parked at the kerb, centre line shifted to the side
       const cx = t.a.x + (t.b.x - t.a.x) * t.t, cz = t.a.z + (t.b.z - t.a.z) * t.t, off = (t.w / 2 - 1.15) * t.park;
-      t.g.position.set(cx - Math.cos(p.h) * off, 0, cz + Math.sin(p.h) * off);
+      t.g.position.set(cx - Math.cos(p.h) * off, .15, cz + Math.sin(p.h) * off);
       t.g.rotation.y = p.h;
       if (Math.hypot(p.x - S.x, p.z - S.z) > 380) respawn(t);
     } else {
@@ -501,7 +519,7 @@ function moveTraffic(dt) {
       t.t += (t.speed * dt) / p.L;
       if (t.t >= 1) { const e = nextEdge(t.a, t.b); Object.assign(t, { a: t.b, b: e.to, w: e.w, t: 0 }); }
       p = lanePoint(t.a, t.b, t.t, t.w);
-      t.g.position.set(p.x, 0, p.z);
+      t.g.position.set(p.x, .15, p.z);
       const turn = Math.atan2(Math.sin(p.h - t.g.rotation.y), Math.cos(p.h - t.g.rotation.y));
       t.g.rotation.y += turn * Math.min(1, dt * 8);
       if (Math.hypot(p.x - S.x, p.z - S.z) > 380) respawn(t);
@@ -539,6 +557,9 @@ function togglePhoto(){
   photo.hidden=!photo.hidden;
   document.body.classList.toggle('shooting',!photo.hidden);
   if(photo.hidden)return;
+  for(const k in keys)keys[k]=false;
+  $('#journal').hidden=true;
+  S.reveal=null;
   if(travel.mode==='tour')travel.change('fly');
   clock.value=Math.floor(hour*60);
   lens.value=travel.zoom;
@@ -561,13 +582,15 @@ $('#skip').onclick=()=>{intro=1; $('#skip').hidden=true;};
 
 const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake' };
 addEventListener('keydown', (e) => {
-  if ($('#passport').open || e.target.matches('input,select'))return;
+  if ($('#passport').open || (e.target.matches('input,select') && e.code!=='Escape'))return;
+  if(S.paused && ['Escape','KeyP'].includes(e.code) && !$('#pause').hidden){ actions.resume(); return; }
   if (!S.playing && e.code==='Escape') $('#skip').click();
   if (!S.playing || ui.modalOpen()) return;
   if(e.code==='KeyG' || (e.code==='Escape'&&!$('#photo').hidden)){togglePhoto();return;}
   if(!$('#bigmap').hidden){if(['Escape','KeyM'].includes(e.code))actions.map();return;}
   if(travel.key(e))return;
   if (S.paused) { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); actions.resume(); } return; }
+  if(!photo.hidden && travel.mode==='drive')return;
   const k = KEYMAP[e.code];
   if (k) { keys[k] = true; e.preventDefault(); return; }
   if (e.repeat || e.metaKey || e.ctrlKey) return;
@@ -619,7 +642,7 @@ function cruise(dt) {
 
 function showCar(dt, fwd, gas, back, hand, side) {
   const c = S.car;
-  c.group.position.set(S.x, 0.02, S.z);
+  c.group.position.set(S.x, 0.155, S.z);
   c.group.rotation.set(0, S.h, 0);
   const rollT = -S.steer * Math.min(Math.abs(fwd), 28) * 0.0038 * Math.sign(fwd || 1) - side * 0.012;
   const accel = (fwd - S.lastFwd) / Math.max(dt, 0.001);
@@ -966,7 +989,7 @@ function miniMap() {
   g.drawImage(c, 0, 0);
   g.translate(ox, oz);
   if (S.drive) { g.strokeStyle = '#e6b566'; g.lineWidth = 5; g.beginPath(); S.drive.path.forEach((n, i) => g[i ? 'lineTo' : 'moveTo'](n.x, n.z)); g.stroke(); }
-  for (const m of S.world.marks) dot(g, m.x, m.z, 7, S.found.has(m.id) ? '#a9c27a' : '#e6b566');
+  for (const m of S.world.marks) dot(g, m.x, m.z, 9, S.found.has(m.id) ? '#a9c27a' : '#e6b566');
   if (S.job) dot(g, S.job.x, S.job.z, 9, '#e0705a');
   for (const t of S.traffic) if (!t.parked && !t.off) dot(g, t.g.position.x, t.g.position.z, 2.5, '#6fb6ff');
   g.restore();
@@ -995,6 +1018,14 @@ function bigMap() {
   }
   dot(g, S.x, S.z, r, '#e0705a');
 }
+$('#mini').addEventListener('click',e=>{
+  const r=e.currentTarget.getBoundingClientRect();
+  const x=((e.clientX-r.left)/r.width-.5)*240,z=((e.clientY-r.top)/r.height-.5)*240;
+  const a=Math.PI-S.h;
+  const wx=S.x+x*Math.cos(a)-z*Math.sin(a),wz=S.z+x*Math.sin(a)+z*Math.cos(a);
+  const m=world.marks.find(m=>Math.hypot(m.x-wx,m.z-wz)<16);
+  if(m){e.stopImmediatePropagation();travel.change('fly');travel.go(m);}
+});
 $('#big').onclick = (e) => {
   const cv = $('#big'), box = cv.getBoundingClientRect();
   const x = ((e.clientX - box.left) / box.width) * cv.width - S.map.ox, z = ((e.clientY - box.top) / box.height) * cv.height - S.map.oz;
@@ -1192,6 +1223,12 @@ function tick(now) {
   last = now;
   if (!$('#bigmap').hidden || $('#passport').open) return;
   let fwd = 0;
+  const panelOpen=!$('#journal').hidden && S.playing && photo.hidden;
+  const compact=innerWidth<761;
+  const offsetX=compact?0:(lang==='ar'?1:-1)*(!S.playing?192:panelOpen?156:0);
+  const offsetY=compact?(panelOpen?-innerHeight*.18:!S.playing?innerHeight*.29:0):0;
+  if(camera.view?.offsetX!==offsetX || camera.view?.offsetY!==offsetY || camera.view?.width!==innerWidth || camera.view?.height!==innerHeight)
+    camera.setViewOffset(innerWidth,innerHeight,offsetX,offsetY,innerWidth,innerHeight);
   if (S.paused) { /* frozen: keep drawing the last frame */ } else if (S.playing) {
     if($('#photo').hidden) {
       hour=(hour+dt/60)%24;
@@ -1230,7 +1267,7 @@ function tick(now) {
     S.car.group.visible = S.cam !== 1;
     speedo(kmh, fwd, keys.up, dt);
     if ((keysT += dt) > 20 && !document.body.classList.contains('keysgone')) document.body.classList.add('keysgone');
-    if (frame % 2 === 0) miniMap();
+    if (frame % 3 === 0) miniMap();
     ui.tick(dt, { kmh, rpm: eng.rpm, gear: eng.gear, gas: !!keys.up && !S.cruise, auto: eng.auto, keys, job: !!(S.job || S.drive) });
     }
     if (frame % 15 === 0) {
@@ -1251,6 +1288,9 @@ function tick(now) {
     S.car.group.visible=false;
     S.x=x;S.z=z;
   }
+  cockpit.visible=S.playing && travel.mode==='drive' && S.cam===1;
+  rim.rotation.z=S.steer*1.6;
+  cockpit.position.y=.31-.53*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   frame++;
   for (const s of puffs) if (s.visible && !S.paused) {
     const u = s.userData;

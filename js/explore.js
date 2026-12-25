@@ -97,8 +97,18 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
   }
   function go(m) {
     if(mode!=='tour') change('fly');
-    const a=m.obj.rotation.y, size=Math.max(38, m.reach*.8)*(camera.aspect<.8?1.35:1);
-    const to=new V(m.x+Math.sin(a)*size, size*.77, m.z+Math.cos(a)*size);
+    const a=m.obj.rotation.y, size=m.id==='gaza_port'?85:m.id==='omari_mosque'?59:38;
+    const to=new V(m.x+Math.sin(a)*size, size*.86, m.z+Math.cos(a)*size);
+    // Raise the shot if an intervening roof would hide the destination.
+    const sight=new T.Raycaster(), target=new V(m.x,7,m.z);
+    const roofs=S.world.group.children.filter(o=>o.userData.roof);
+    for(let i=0;i<5;i++){
+      sight.set(to,target.clone().sub(to).normalize());
+      sight.far=to.distanceTo(target)-6;
+      if(!sight.intersectObjects(roofs,false).length)break;
+      to.y+=10;
+      to.x=(to.x+m.x)/2;to.z=(to.z+m.z)/2;
+    }
     fly(to,new V(m.x,8,m.z),m);
   }
   function fly(to,target,m) {
@@ -194,7 +204,7 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
   function rotate(dx,dy) {
     if(mode==='tour')change('fly');
     flight=null;S.reveal=null;
-    if(mode==='drive') {orbit-=dx*.005;pitch=clamp(pitch+dy*.004,-1,.19);}
+    if(mode==='drive') {if(S.cam===1)S.cam=0;orbit-=dx*.005;pitch=clamp(pitch+dy*.004,-1,.19);}
     else {yaw+=dx*.005;pitch=clamp(pitch-dy*.004,-1.54,1.54);}
   }
   function pan(dx,dy) {
@@ -284,7 +294,10 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
     const c=e.code;
     if(c==='KeyB')openBook();
     else if(/^Digit[1-4]$/.test(c))change(modes[+c.at(-1)-1]);
-    else if(c==='Enter'&&e.target===document.body)travel(innerWidth/2,innerHeight/2);
+    else if(c==='Enter'&&e.target===document.body){
+      const m=point(innerWidth/2,innerHeight/2);highlight(null);
+      if(m){change('fly');go(m);}else travel(innerWidth/2,innerHeight/2);
+    }
     else if(['Equal','Minus'].includes(c))zoom=clamp(zoom+(c==='Equal'?-4:4),24,94);
     else if(c==='Escape'&&!panel.hidden)panel.querySelector('button').click();
     else if(c.startsWith('Arrow')&&(mode!=='drive'||e.shiftKey)){
