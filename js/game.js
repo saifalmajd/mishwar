@@ -43,7 +43,30 @@ const real = new GameAudio();
 // sound is a nice-to-have: an audio error must never stop the game
 const audio = new Proxy(real, { get: (o, k) => (...args) => { try { const r = o[k](...args); r?.catch?.(console.warn); return r; } catch (e) { console.warn(e); } } });
 const radio = new LiveRadio();
+let radioAutoTimer = null;
+function syncRadioPill(st, station) {
+  const pill = $('#radioPill');
+  if (!pill) return;
+  if (!S?.playing || !station || station.id === 'off') {
+    pill.hidden = true;
+    return;
+  }
+  pill.hidden = false;
+  pill.dataset.st = st || 'idle';
+  $('#radioName').textContent = lang === 'ar' ? station.ar : station.name;
+  $('#radioGuide').textContent = st === 'loading'
+    ? (lang === 'ar' ? 'جاري التشغيل…' : 'Connecting…')
+    : st === 'error'
+      ? (lang === 'ar' ? 'اضغط للتبديل' : 'Tap to switch')
+      : (lang === 'ar' ? 'اضغط لتغيير المحطة' : 'Tap to switch');
+}
+$('#radioPill')?.addEventListener('click', () => {
+  const next = radio.next();
+  settings.set('radio', next.id);
+  syncRadioPill(radio.status, next);
+});
 radio.onStatus((st, station) => {
+  syncRadioPill(st, station);
   if (st === 'error' && station && station.id !== 'off') {
     ui?.toast?.(t('radioStatusError'), { kind: 'warn', ms: 3200, ic: 'music' });
   } else if (st === 'playing' && station && station.id !== 'off') {
@@ -1293,6 +1316,15 @@ function begin(mode) {
   $('#card').hidden = true;
   snapCamera();
   S.camPos.copy(camera.position);
+  // Auto-turn on live Palestinian radio a few seconds into the drive + show the on-screen guide pill
+  clearTimeout(radioAutoTimer);
+  radioAutoTimer = setTimeout(() => {
+    if (!S.playing || S.musicOn || radio.stationId !== 'off') return;
+    const targetId = cfg.radio && cfg.radio !== 'off' ? cfg.radio : 'gaza';
+    const st = radio.play(targetId);
+    settings.set('radio', st.id);
+    syncRadioPill(radio.status, st);
+  }, 3200);
 }
 function ensurePlaying() { if (S.paused) actions.resume(); if (!S.playing) begin('roam'); }
 function goToPlace(id) {
@@ -1337,7 +1369,7 @@ const actions = {
   gearbox() { eng.auto = !eng.auto; settings.set('gearbox', eng.auto ? 'auto' : 'manual'); ui.notify('gearbox'); card(t('gearboxTitle'), t(eng.auto ? 'auto' : 'manual'), lang === 'ar' ? 'اضغط V للتبديل. E رفع الترس، Q خفض الترس.' : 'V switches. E shifts up, Q shifts down.', 2200); },
   lang(l) { applyLang(typeof l === 'string' ? l : lang === 'ar' ? 'en' : 'ar'); },
   // back to the main menu
-  menu() { if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; } S.playing = false; S.paused = false; S.cruise = false; S.strikes = 0; updateStrikesHud(); ui.hidePause(); ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(cfg.time); },
+  menu() { clearTimeout(radioAutoTimer); radio.stop(); syncRadioPill('idle', null); if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; } S.playing = false; S.paused = false; S.cruise = false; S.strikes = 0; updateStrikesHud(); ui.hidePause(); ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(cfg.time); },
   pause() { if (!S.playing || S.paused) return; more.hidden = true; S.paused = true; for (const k in keys) keys[k] = false; audio.pause(); ui.showPause(); },
   resume() { if (!S.paused) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); },
   restart() { begin(S.mode); },

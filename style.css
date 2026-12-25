@@ -227,6 +227,18 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
 .radio-status[data-st=playing]{color:var(--olive)}
 .radio-status[data-st=loading]{color:var(--accent)}
 .radio-status[data-st=error]{color:var(--red)}
+#radioPill{position:fixed;inset-inline-start:12px;top:max(72px,calc(env(safe-area-inset-top) + 60px));display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid rgba(255,255,255,.12);border-radius:var(--r2);background:var(--hud);color:var(--t1);font-size:13px;cursor:pointer;z-index:8;pointer-events:auto;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background-color .15s,transform .1s}
+#radioPill:hover{background:var(--s3)}
+#radioPill:active{transform:scale(.96)}
+#radioPill .rd-dot{width:7px;height:7px;border-radius:50%;background:var(--olive);flex:none}
+#radioPill[data-st=loading] .rd-dot{background:var(--accent)}
+#radioPill[data-st=error] .rd-dot{background:var(--red)}
+#radioPill b{font-weight:600;white-space:nowrap}
+#radioPill small{color:var(--t3);font-size:11px;white-space:nowrap}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+  #radioPill{top:138px;inset-inline-start:max(10px,env(safe-area-inset-left));height:30px;padding:0 9px;font-size:11px;gap:6px;max-width:190px;overflow:hidden}
+  #radioPill small{display:none}
+}
 
 /* welcome + removal: panel content reads from the start edge */
 .wel-panel,.rm-panel{width:min(560px,100%);padding:32px;display:flex;flex-direction:column;align-items:flex-start;text-align:start}
