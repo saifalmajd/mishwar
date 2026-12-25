@@ -59,6 +59,11 @@ svg{flex:none}
 .ib:hover{background:var(--s3)}
 .ib:active{transform:scale(.97)}
 .ib.on{color:var(--accent);background:var(--s3)}
+#radioBtn{position:relative}
+#radioBtn.on{color:var(--accent-hi);background:rgba(230,181,102,.2);border:1px solid rgba(230,181,102,.65);box-shadow:0 0 0 2px rgba(230,181,102,.18)}
+#radioBtn.on::after{content:'';position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;border-radius:50%;background:var(--olive);border:1.5px solid var(--bg)}
+#radioBtn.on[data-st=loading]::after{background:var(--accent)}
+#radioBtn.on[data-st=error]::after{background:var(--red)}
 .ib [data-ic]{display:inline-flex}
 #bar .sep{margin-inline-end:12px}
 .spot{outline:2px solid var(--accent);outline-offset:4px}

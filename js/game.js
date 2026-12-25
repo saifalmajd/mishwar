@@ -53,7 +53,12 @@ const radio = new LiveRadio();
 let radioAutoTimer = null;
 function syncRadioPill(st, station) {
   const pill = $('#radioPill');
-  $('#radioBtn')?.classList.toggle('on', !!(station && station.id !== 'off'));
+  const btn = $('#radioBtn');
+  if (btn) {
+    const active = !!(station && station.id !== 'off');
+    btn.classList.toggle('on', active);
+    btn.dataset.st = active ? st || 'idle' : '';
+  }
   if (!pill) return;
   if (!S?.playing || !station || station.id === 'off') {
     pill.hidden = true;
