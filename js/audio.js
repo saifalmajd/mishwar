@@ -692,7 +692,7 @@ export class GameAudio {
   }
   _musicTick() {
     const m = this.m, c = this.c;
-    if (!m || !c) return;
+    if (!m || !c || !this.musicOn || c.state !== 'running') return;
     // Expressive D Hijaz & D Nahawand composed melodic phrases (16 eighth-note steps per phrase; null = rest)
     const HIJAZ = [
       // rising Hijaz opening

@@ -26,13 +26,13 @@
     <header class="brand">
       <svg class="khatam" viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M20 20h60v60H20zM50 3.4L96.6 50 50 96.6 3.4 50zM50 33a17 17 0 1 0 0 34 17 17 0 0 0 0-34z"/></svg>
       <div class="names"><h1>مشوار</h1><p class="latin">Mishwar</p></div>
+      <button class="btn lang-btn" id="langBtn" data-act="lang"><span data-ic="globe" data-s="18"></span><span data-t="lang">English</span></button>
     </header>
     <p class="tagline" data-t="tagline"></p>
     <div id="modes"></div>
     <nav class="menubar">
       <button class="btn ghost" data-act="settings"><span data-ic="settings"></span><span data-t="settings"></span></button>
       <button class="btn ghost" data-act="howto"><span data-ic="help"></span><span data-t="howto"></span></button>
-      <button class="btn ghost" id="langBtn" data-act="lang"></button>
     </nav>
     <div class="creator-card">
       <img src="https://github.com/saifalmajd.png?size=96" alt="سيف المجد" width="44" height="44" loading="lazy" onerror="this.style.display='none'">
@@ -64,7 +64,6 @@
       <button class="ib" id="book" data-ic="places"></button>
     </div>
     <div class="grp">
-      <button class="ib" data-act="horn" data-ttl="horn"><span data-ic="horn"></span></button>
       <button class="ib" data-act="radio" id="radioBtn" data-ttl="radio"><span data-ic="music"></span></button>
       <button class="ib" data-act="settings" data-ttl="settings"><span data-ic="settings"></span></button>
     </div>
@@ -75,7 +74,10 @@
   </div>
   <div id="more" hidden></div>
   <div id="goal"><i id="arrow" data-ic="nav"></i><span id="goalText"></span><span id="goalDist"></span></div>
-  <button id="radioPill" type="button" hidden><i class="rd-dot"></i><span data-ic="music" data-s="16"></span><b id="radioName"></b><small id="radioGuide"></small></button>
+  <div id="radioPill" hidden>
+    <button id="radioPillMain" type="button"><i class="rd-dot"></i><span data-ic="music" data-s="16"></span><b id="radioName"></b><small id="radioGuide"></small></button>
+    <button id="radioStop" type="button" data-act="radioStop" data-ttl="radioStop"><span data-ic="close" data-s="14"></span></button>
+  </div>
   <div id="strikes" hidden><span id="strikesLabel"></span><b id="strikesVal">0 / 3</b></div>
   <div id="card" hidden></div>
   <canvas id="mini" width="360" height="360" data-act="map"></canvas>
@@ -89,7 +91,6 @@
     </div>
     <div class="pad-r">
       <div class="pad-top">
-        <button class="ps-btn util act" data-act="horn" data-ttl="horn"><span data-ic="horn" data-s="18"></span></button>
         <button class="ps-btn util gear" data-key="sdn" data-ic="down" data-s="18" aria-label="shift down"></button>
         <button class="ps-btn util gear" data-key="sup" data-ic="up" data-s="18" aria-label="shift up"></button>
         <button class="ps-btn util boost" data-key="turbo" data-ic="bolt" data-s="20" aria-label="turbo"></button>

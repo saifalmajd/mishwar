@@ -58,20 +58,19 @@ function syncRadioPill(st, station) {
   $('#radioGuide').textContent = st === 'loading'
     ? (lang === 'ar' ? 'جاري التشغيل…' : 'Connecting…')
     : st === 'error'
-      ? (lang === 'ar' ? 'اضغط للتبديل' : 'Tap to switch')
-      : (lang === 'ar' ? 'اضغط لتغيير المحطة' : 'Tap to switch');
+      ? t('radioGuideError')
+      : t('radioGuidePlaying');
 }
-$('#radioPill')?.addEventListener('click', () => {
-  const next = radio.next();
-  settings.set('radio', next.id);
-  syncRadioPill(radio.status, next);
+$('#radioPillMain')?.addEventListener('click', () => {
+  clearTimeout(radioAutoTimer);
+  ui?.openRadio?.();
 });
 radio.onStatus((st, station) => {
   syncRadioPill(st, station);
   if (st === 'error' && station && station.id !== 'off') {
     ui?.toast?.(t('radioStatusError'), { kind: 'warn', ms: 3200, ic: 'music' });
   } else if (st === 'playing' && station && station.id !== 'off') {
-    ui?.toast?.(`${lang === 'ar' ? station.ar : station.name} · ${t('radioStatusPlaying')}`, { kind: 'ok', ms: 2600, ic: 'music' });
+    ui?.toast?.(`${lang === 'ar' ? station.ar : station.name} · ${t('radioStatusPlaying')} — ${t('radioStopHint')}`, { kind: 'ok', ms: 4200, ic: 'music' });
   }
 });
 
@@ -262,7 +261,7 @@ function savedStamps(){
   } catch { /* storage disabled */ }
   return new Set();
 }
-S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: savedStamps(), time: 2, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0, strikes: 0, lastWarn: 0, flameT: 0, lobbyTimer: null };
+S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: savedStamps(), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0, strikes: 0, lastWarn: 0, flameT: 0, lobbyTimer: null };
 const ui = initUI({
   S: () => S, PLACES, radio, begin, passport(){begin('roam');travel.openBook();}, travel(mode) { begin('roam'); travel.change(mode); if(mode==='fly')travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l),
@@ -352,6 +351,11 @@ settings.on((k) => {
   else if (k === 'minimap' || k === 'keysHint' || k === 'speedo') applyHud();
   else if (['master', 'engine', 'fx', 'music'].includes(k)) applyVolumes();
   else if (k === 'gearbox') { eng.auto = cfg.gearbox === 'auto'; applyHud(); }
+  else if (k === 'radio') {
+    clearTimeout(radioAutoTimer);
+    if (cfg.radio !== 'off' && S.musicOn) { audio.toggleMusic(); S.musicOn = false; syncSoundButtons(); }
+    syncRadioPill(radio.status, radio.current());
+  }
   if (k === 'keysHint' && cfg.keysHint) { keysT = 0; document.body.classList.remove('keysgone'); }
   else if (k === 'time') { if (S.playing && !S.drive) setTime(cfg.time); }
 });
@@ -675,6 +679,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+$('#touch')?.addEventListener('contextmenu', (e) => e.preventDefault());
 for (const b of document.querySelectorAll('[data-key]')) {
   const set = (v) => (e) => { e.preventDefault(); keys[b.dataset.key] = v; if (v && b.dataset.key === 'sup') actions.shiftUp(); if (v && b.dataset.key === 'sdn') actions.shiftDown(); };
   b.addEventListener('pointerdown', set(true));
@@ -1345,6 +1350,8 @@ function applyLang(l) {
   $('#photo span').textContent=tr('Time of day','الوقت');
   $('#savePhoto').textContent=tr('Save PNG','حفظ PNG');
   syncSoundButtons();
+  syncRadioPill(radio.status, radio.current());
+  if (S) updateStrikesHud();
   buildKeybar();
 }
 function syncSoundButtons() {
@@ -1371,10 +1378,10 @@ const actions = {
   lang(l) { applyLang(typeof l === 'string' ? l : lang === 'ar' ? 'en' : 'ar'); },
   // back to the main menu
   menu() { clearTimeout(radioAutoTimer); radio.stop(); syncRadioPill('idle', null); if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; } S.playing = false; S.paused = false; S.cruise = false; S.strikes = 0; updateStrikesHud(); ui.hidePause(); ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(cfg.time); },
-  pause() { if (!S.playing || S.paused) return; more.hidden = true; S.paused = true; for (const k in keys) keys[k] = false; audio.pause(); ui.showPause(); },
-  resume() { if (!S.paused) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); },
+  pause() { if (!S.playing || S.paused) return; more.hidden = true; S.paused = true; for (const k in keys) keys[k] = false; audio.pause(); radio.pause(); ui.showPause(); },
+  resume() { if (!S.paused) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); radio.resume(); },
   restart() { begin(S.mode); },
-  settings() { ui.openSettings(); },
+  settings() { for (const k in keys) keys[k] = false; ui.openSettings(); },
   howto() { ui.runTutorial(); },
   info() { cardMore(); },
   more() { more.hidden = !more.hidden; if (!more.hidden) drawMore(); },
@@ -1382,11 +1389,23 @@ const actions = {
   job() { const on = !$('#jobBtn').classList.contains('on'); $('#jobBtn').classList.toggle('on', on); if (on) newFare(); else S.job = null; ui.notify('job'); },
   time() { setTime((S.time + 1) % TIMES.length); },
   camera() { travel.change('drive',true); S.cam = (S.cam + 1) % 4; ui.notify('camera'); },
-  music() { const on = audio.toggleMusic(); S.musicOn = on; syncSoundButtons(); },
+  music() {
+    clearTimeout(radioAutoTimer);
+    const on = audio.toggleMusic();
+    S.musicOn = on;
+    if (on && radio.stationId !== 'off') { radio.stop(); settings.set('radio', 'off'); syncRadioPill('idle', null); }
+    syncSoundButtons();
+  },
   radio() {
-    const next = radio.next();
-    settings.set('radio', next.id);
-    syncRadioPill(radio.status, next);
+    clearTimeout(radioAutoTimer);
+    for (const k in keys) keys[k] = false;
+    ui.openRadio();
+  },
+  radioStop() {
+    clearTimeout(radioAutoTimer);
+    radio.stop();
+    settings.set('radio', 'off');
+    syncRadioPill('idle', null);
   },
   mute() { const m = audio.toggleMute(); radio.setMuted(real.muted); syncSoundButtons(); return m; },
   horn() { audio.horn(); ui.notify('horn'); },

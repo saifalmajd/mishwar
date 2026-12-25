@@ -440,7 +440,7 @@ export function initUI(ctx) {
     card('job', t('modeTaxi'), t('modeTaxiSub'), () => ctx.begin('taxi'));
     card('scenic', t('modeScenic'), t('modeScenicSub'), () => openPicker('scenic'));
     card('places', t('modePlaces'), t('modePlacesSub'), () => ctx.passport(), [t('tutStep', digits(found), digits(total)), t('placesProgress', digits(found), digits(total))]);
-    $('#langBtn').textContent = t('lang');
+    const lb = $('#langBtn [data-t]'); if (lb) lb.textContent = t('lang'); else $('#langBtn').textContent = t('lang');
   }
   const picker = mkModal('picker', 'scrim');
   function openPicker(kind) {
@@ -470,6 +470,38 @@ export function initUI(ctx) {
     picker.replaceChildren(p);
     show(picker, '.pbtn');
   }
+  function openRadio() {
+    const p = el('div', 'panel picker-panel');
+    const head = el('header', 'phead');
+    const bk = el('button', 'ib'); bk.type = 'button'; bk.innerHTML = icon('close'); bk.setAttribute('aria-label', t('close')); bk.onclick = () => hide(picker);
+    head.append(el('h2', null, t('lblRadio')), bk);
+    const list = el('div', 'plist');
+    const cur = ctx.radio?.stationId || S_('radio') || 'off';
+    for (const st of RADIO_STATIONS) {
+      const active = cur === st.id;
+      const b = el('button', 'pbtn' + (active ? ' pri' : '')); b.type = 'button';
+      const i = el('span', 'pi'); i.innerHTML = icon(st.id === 'off' ? 'mute' : 'music');
+      const tx = el('span', 'pt');
+      tx.append(el('b', null, lang === 'ar' ? st.ar : st.name));
+      if (st.url) tx.append(el('small', null, lang === 'ar' ? st.name : st.ar));
+      else tx.append(el('small', null, t('radioStop')));
+      b.append(i, tx);
+      b.onclick = () => {
+        if (st.id === 'off') {
+          ctx.actions.radioStop();
+        } else {
+          if (S()?.musicOn) ctx.actions.music();
+          settings.set('radio', st.id);
+          ctx.radio?.play(st.id);
+        }
+        hide(picker);
+      };
+      list.append(b);
+    }
+    p.append(head, list);
+    picker.replaceChildren(p);
+    show(picker, '.pbtn.pri, .pbtn');
+  }
   picker.addEventListener('click', (e) => { if (e.target === picker) hide(picker); });
 
   /* ----- keyboard: Esc closes the top modal ----- */
@@ -492,5 +524,5 @@ export function initUI(ctx) {
   }
 
 
-  return { toast, hint, banner: showBanner, tick, notify, showPause, hidePause, openSettings, closeSettings, startTutorial, runTutorial, endTutorial, showWelcome, maybeOnboard, buildMenu, refresh, modalOpen, isTutorial: () => tu.on, hide };
+  return { toast, hint, banner: showBanner, tick, notify, showPause, hidePause, openSettings, closeSettings, openRadio, startTutorial, runTutorial, endTutorial, showWelcome, maybeOnboard, buildMenu, refresh, modalOpen, isTutorial: () => tu.on, hide };
 }
