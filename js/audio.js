@@ -65,19 +65,49 @@ function synthEngine(sr, refRpm, o) {
   return { data: out, refRpm: fb * 60 };
 }
 
-// Karplus-Strong pluck (oud-like)
-function pluck(sr, f, dur = 1.6) {
-  const N = Math.max(2, Math.round(sr / f)), d = new Float32Array(N), out = new Float32Array(Math.round(sr * dur)), r = rng(Math.round(f * 7));
-  let lp = 0;
-  for (let i = 0; i < N; i++) { lp += 0.6 * ((r() * 2 - 1) - lp); d[i] = lp; }
-  for (let i = 0, p = 0; i < out.length; i++) {
-    const q = (p + 1) % N;
-    const v = 0.5 * (d[p] + d[q]) * 0.9965;
-    d[p] = v; out[i] = v; p = q;
+// Warm double-course Arabic oud synthesis (Karplus-Strong + wooden body resonance + subtle nylon pick)
+function pluck(sr, f, dur = 2.4) {
+  const mkString = (freq, seed, damp) => {
+    const N = Math.max(2, Math.round(sr / freq));
+    const d = new Float32Array(N);
+    const out = new Float32Array(Math.round(sr * dur));
+    const r = rng(seed);
+    // warm rounded nylon pluck excitation (lowpassed burst, no harsh buzz)
+    let lp = 0;
+    for (let i = 0; i < N; i++) {
+      const env = Math.sin(Math.PI * i / N);
+      lp += 0.28 * ((r() * 2 - 1) - lp);
+      d[i] = lp * (0.45 + 0.55 * env);
+    }
+    let prev = 0;
+    for (let i = 0, p = 0; i < out.length; i++) {
+      const q = (p + 1) % N;
+      const v = (0.5 * (d[p] + d[q]) * 0.72 + prev * 0.28) * damp;
+      prev = v;
+      d[p] = v;
+      out[i] = v;
+      p = q;
+    }
+    return out;
+  };
+  // classic oud double-course pair (very slight detune for authentic richness)
+  const s1 = mkString(f, Math.round(f * 7) + 1, 0.9968);
+  const s2 = mkString(f * 1.0022, Math.round(f * 13) + 5, 0.9958);
+  const out = new Float32Array(s1.length);
+  const atk = Math.round(sr * 0.008);
+  const fade = Math.round(sr * 0.14);
+  for (let i = 0; i < out.length; i++) {
+    let v = (s1[i] * 0.62 + s2[i] * 0.38);
+    if (i < atk) v *= i / atk;
+    if (i > out.length - fade) v *= (out.length - i) / fade;
+    out[i] = v;
   }
-  const fade = Math.round(sr * 0.05);
-  for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= i / fade;
-  return out;
+  // gentle wooden body lowpass to eliminate any metallic ringing
+  const warm = circLP(out, Math.min(2600, f * 5.2 + 550), sr);
+  const pk = rmsOf(warm) || 1;
+  const g = 0.22 / pk;
+  for (let i = 0; i < warm.length; i++) warm[i] *= g;
+  return warm;
 }
 
 // tiny radix-2 FFT magnitude (for debug stats)
@@ -217,10 +247,17 @@ export class GameAudio {
     const cg = gain(0); co.connect(g1); g1.connect(g2); g2.connect(cf); cf.connect(cg); cg.connect(this.fxBus);
     co.start(0); l1.start(0); l2.start(0); this.amb.cricket = { g: cg };
 
-    // --- music bus ---
+    // --- music bus (warm pear-wood oud body + lush Mediterranean courtyard echo) ---
     this.musicG = gain(0);
-    const dly = c.createDelay(1); dly.delayTime.value = 0.27; const fb = gain(0.32), dlp = mk('lowpass', 2200);
-    this.musicG.connect(this.master); this.musicG.connect(dly); dly.connect(dlp); dlp.connect(fb); fb.connect(dly); dlp.connect(this.master);
+    const bodyLow = mk('peaking', 235, 1.4); bodyLow.gain.value = 5.5;
+    const bodyMid = mk('peaking', 560, 1.2); bodyMid.gain.value = 2.8;
+    const bodyLP = mk('lowpass', 2400, 0.7);
+    const dly = c.createDelay(1); dly.delayTime.value = 0.34;
+    const fb = gain(0.36), dlp = mk('lowpass', 1850);
+    this.musicIn = gain(1);
+    this.musicIn.connect(bodyLow); bodyLow.connect(bodyMid); bodyMid.connect(bodyLP); bodyLP.connect(this.musicG);
+    this.musicG.connect(this.master);
+    this.musicG.connect(dly); dly.connect(dlp); dlp.connect(fb); fb.connect(dly); dlp.connect(this.master);
     this.pluckCache = new Map();
 
     this.setTime(this.time);
@@ -634,15 +671,15 @@ export class GameAudio {
     return this.muted;
   }
 
-  // ---------- generative music: hijaz / nahawand, plucked oud, frame drum ----------
+  // ---------- soulful Arabic oud music: composed Maqam Hijaz & Nahawand taqsim + gentle maqsum ----------
   toggleMusic() {
     this.musicOn = !this.musicOn;
     if (!this.c) return this.musicOn;
     const t = this.c.currentTime;
-    this._set(this.musicG.gain, this.musicOn ? 0.4 * this.vol.music : 0, t, 0.3);
+    this._set(this.musicG.gain, this.musicOn ? 0.52 * this.vol.music : 0, t, 0.3);
     clearInterval(this.musicTimer);
     if (this.musicOn) {
-      this.m = { next: t + 0.1, step: 0, deg: 3, scale: [0, 1, 4, 5, 7, 8, 10, 12, 13, 16], bar: 0 };
+      this.m = { next: t + 0.1, step: 0, phrase: 0, mode: 0 };
       this.musicTimer = setInterval(() => this._musicTick(), 100);
     }
     return this.musicOn;
@@ -650,33 +687,67 @@ export class GameAudio {
   _pluckAt(m, t, vol) {
     let b = this.pluckCache.get(m);
     if (!b) { const d = pluck(this.sr, midi(m)); b = this.c.createBuffer(1, d.length, this.sr); b.getChannelData(0).set(d); this.pluckCache.set(m, b); }
-    const s = this.c.createBufferSource(), g = this.gain(vol), lp = this.mk('lowpass', 3200); s.buffer = b; s.connect(lp); lp.connect(g); g.connect(this.musicG); s.start(t);
+    const s = this.c.createBufferSource(), g = this.gain(vol), lp = this.mk('lowpass', 2600);
+    s.buffer = b; s.connect(lp); lp.connect(g); g.connect(this.musicIn || this.musicG); s.start(t);
   }
   _musicTick() {
     const m = this.m, c = this.c;
     if (!m || !c) return;
-    const eighth = 60 / 90 / 2;
-    while (m.next < c.currentTime + 0.35) {
+    // Expressive D Hijaz & D Nahawand composed melodic phrases (16 eighth-note steps per phrase; null = rest)
+    const HIJAZ = [
+      // rising Hijaz opening
+      [0, null, 1, 4, 5, null, 4, null, 7, null, 5, 4, 5, null, 4, null],
+      // classic descending Hijaz cadence
+      [8, null, 7, 5, 4, null, 1, null, 4, null, 1, 0, 0, null, null, null],
+      // high expressive call
+      [7, null, 8, 10, 12, null, 10, 8, 7, null, 5, 4, 5, null, null, null],
+      // peaceful resolution
+      [4, null, 5, 4, 1, null, 0, null, -2, null, 0, null, 0, null, null, null],
+    ];
+    const NAHAWAND = [
+      // warm Nahawand motif
+      [0, null, 2, 3, 5, null, 7, null, 5, null, 3, 2, 3, null, null, null],
+      // lyrical descending answer
+      [7, null, 8, 7, 5, null, 3, null, 5, null, 3, 2, 0, null, null, null],
+      // soaring upper phrase
+      [7, null, 10, 8, 7, null, 5, 3, 2, null, 3, 5, 3, null, null, null],
+      // gentle landing on tonic
+      [3, null, 2, 0, -2, null, 0, null, 0, null, null, null, null, null, null, null],
+    ];
+    const eighth = 60 / 82 / 2; // relaxed, nostalgic coastal tempo
+    while (m.next < c.currentTime + 0.4) {
       const st = m.step % 16, t = m.next;
-      if (st === 0) { // new bar: switch maqam now and then (hijaz or nahawand), keep drone on the tonic
-        if (m.bar++ % 4 === 0) m.scale = Math.random() < 0.6 ? [0, 1, 4, 5, 7, 8, 10, 12, 13, 16] : [0, 2, 3, 5, 7, 8, 11, 12, 14, 15];
-        this._pluckAt(50, t, 0.5);
+      if (st === 0) {
+        if (m.phrase > 0 && m.phrase % 4 === 0) m.mode = 1 - m.mode;
+        // Deep resonant bass oud drone (qarar) on D2 (50) and A2 (57)
+        const bass = (m.phrase % 4 === 2) ? 55 : (m.phrase % 2 === 0 ? 50 : 57);
+        this._pluckAt(bass, t, 0.34);
       }
-      // frame drum, maqsum pattern: dum tak . tak dum . tak .
-      const p = 'DT.T D.T.'.replace(' ', '')[st % 8];
-      if (p === 'D') { this._tone('sine', 150, t, 0.003, 0.22, 0.35, 62, this.musicG); this._burst(t, 0.002, 0.08, 0.08, 'lowpass', 500, 0.7, this.musicG); }
-      if (p === 'T') this._burst(t, 0.001, 0.06, 0.1, 'bandpass', 2400, 1.3, this.musicG);
-      // melody: random walk on the scale, resolves to the tonic at the end of a phrase
-      if (st % 2 === 0 || Math.random() < 0.3) {
-        if (st === 15 || (st === 14 && Math.random() < 0.5)) m.deg += Math.sign(2 - m.deg);
-        else m.deg = clamp(m.deg + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)], 0, 8);
-        if (Math.random() < 0.72 || st === 0) {
-          const n = 57 + m.scale[m.deg];
-          if (Math.random() < 0.18) this._pluckAt(n + 1, t - 0.06, 0.12); // grace note
-          this._pluckAt(n, t, 0.28);
+      if (st === 8) {
+        this._pluckAt(m.phrase % 2 === 0 ? 57 : 50, t, 0.2);
+      }
+      // Subtle warm frame drum (maqsum: Dum Tek - Tek Dum - Tek -)
+      const pat = 'D T . T D . T .'.replace(/ /g, '')[st % 8];
+      if (pat === 'D') {
+        this._tone('sine', 128, t, 0.004, 0.26, 0.22, 54, this.musicG);
+        this._burst(t, 0.003, 0.09, 0.045, 'lowpass', 420, 0.8, this.musicG);
+      } else if (pat === 'T') {
+        this._burst(t, 0.002, 0.055, 0.05, 'bandpass', 2100, 1.5, this.musicG);
+      }
+      // Play composed soulful oud phrase with subtle human velocity & occasional ornament
+      const phrases = m.mode === 0 ? HIJAZ : NAHAWAND;
+      const noteOff = phrases[m.phrase % phrases.length][st];
+      if (noteOff !== null) {
+        const pitch = 62 + noteOff; // D4 base
+        const vel = 0.22 + (st % 4 === 0 ? 0.07 : 0) + (Math.random() - 0.5) * 0.03;
+        if (st % 4 === 2 && Math.random() < 0.28) {
+          this._pluckAt(pitch + 1, t - 0.048, vel * 0.42); // soft grace note
         }
+        this._pluckAt(pitch, t, vel);
       }
-      m.next += eighth; m.step++;
+      m.next += eighth;
+      m.step++;
+      if (m.step % 16 === 0) m.phrase++;
     }
   }
 

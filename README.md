@@ -1,53 +1,82 @@
-# Mishwar · مشوار
+<div align="center">
 
-Drive, walk or fly through a remembered Gaza City, from the fishing port to the old town.
+# مشوار · Mishwar
 
-جولة في غزة كما كانت، من ميناء الصيّادين إلى أزقّة البلدة القديمة. اختر القيادة أو المشي أو الطيران الحر أو جولة بصحبة دليل.
+**Drive, walk, or fly through a remembered Gaza City — from the fishing port to the old town.**
 
-[Existing public version](https://mishwar-rouge.vercel.app/) · [Before and after](docs/verification.md) · [Sources and credits](CREDITS.md)
+*جولة في شوارع غزة كما كانت، من ميناء الصيّادين إلى أزقّة البلدة القديمة.*
 
-![Gaza City at golden hour, with the Arabic travel menu](docs/screenshots/after-menu.png)
+[![Three.js](https://img.shields.io/badge/Three.js-r170-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org/copyright)
+[![Arabic & English](https://img.shields.io/badge/Lang-العربية%20%7C%20English-e6b566)](./js/i18n.js)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-## Run locally
+[Live Demo](https://mishwar-rouge.vercel.app/) · [Contributing](./CONTRIBUTING.md) · [Sources & Credits](./CREDITS.md) · [Before & After](./docs/verification.md)
 
-From the repository root, run
+</div>
 
-```sh
+![Gaza City with the Arabic travel menu](docs/screenshots/after-menu.png)
+
+---
+
+## ✨ Highlights
+
+- **Classic 80s/90s Mercedes-Benz W124 Hero Car** — steel blue-grey metallic clearcoat, upright chrome 5-slat grille, 3-pointed hood star, sculpted wrap-around bumpers, fluted glass headlights, ribbed taillights, sunroof, walnut interior accents, and a cinematic opening showroom orbit.
+- **Turbo Boost & Visceral Audio** — hold **`Shift`** (or tap **`⚡`**) for turbo boost with exhaust flames, camera FOV punch, and real-time boost gauge. Synthesized **inline-6 engine**, metallic gated **`snick-clack`** gear shifts, rhythmic **stututu** blow-off flutter, overrun exhaust pops, and periodic distant Gaza sky flyovers (reconnaissance drone & jet ambience).
+- **Live Online Radio & Overhauled Oud Music** — stream live Palestinian & Arabic stations (Gaza Radio 106.3 FM, Ajyal, Raya FM, Radio alHara, Fairuz, Umm Kulthum, Tarab, Quran Radio) from **Settings → Radio**, or toggle the built-in double-course Arabic **oud** music playing Maqam Hijaz & Nahawand phrases with **`N`**.
+- **Top Graphics & Smooth Day-to-Night Cycle** — defaults to **Ultra** graphics (4096px shadows, GTAO ambient occlusion, bloom) starting in the morning and smoothly cycling through golden sunset into night.
+- **Clean, Playful Driving** — buildings cleared off road asphalt, smooth wall deflection so you never get stuck, non-stopping traffic bumps, and a playful 3-strike pedestrian warning before returning to the lobby.
+- **Explore All 16 Landmarks** — drive, walk, free-fly, or take a guided tour across Gaza's historic sites with bilingual cards and a local passport.
+- **Arabic-First & Non-Pausing Settings** — starts in Arabic (`ar`) with one-tap English switch (`EN`). Opening **Settings** keeps the game running live so you can change radio, camera, time, or graphics on the fly.
+
+## 🚀 Run Locally
+
+Zero build step. Run any static HTTP server from the repository root:
+
+```bash
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [localhost:8000](http://localhost:8000). Use a WebGL 2 browser with internet access for Three.js 0.170 and its addons. No build step. The game starts in Arabic. **EN** switches to English and **عربي** switches back.
+Then open [http://localhost:8000](http://localhost:8000) in a WebGL 2 browser.
 
-## Explore
+## 🎮 Controls
 
-Select a mode in the opening menu or use the selector beside Pause at any time. The opening flight can be skipped. The system’s reduced-motion preference skips the flight, driving reveal and camera flights and disables camera shake.
-
-| Action | Mouse or touch | Keyboard |
+| Action | Keyboard | Touch / HUD |
 | --- | --- | --- |
-| Drive, Walk, Free Fly, Guided Tour | Mode menu | 1, 2, 3, 4 |
-| Move | On-screen direction buttons on touch devices | WASD |
-| Look or orbit | Drag | Arrows, or Shift + arrows in Drive |
-| Zoom | Wheel or pinch | + / − |
-| Pan into Free Fly | Right-drag or two-finger drag | Shift + arrows while exploring |
-| Fly to a point | Double-click or double-tap | Enter at screen centre |
-| Climb or descend in Free Fly | Small up and down buttons | E / Q |
-| Explore a landmark | Hover for the name, click or tap to visit | B, type an Arabic or English name, Enter |
-| View passport | Pin icon | B |
-| Open map | Tap minimap, then select a road or landmark. Tap a minimap landmark directly to visit | M |
-| Guided Tour | Previous, Hold, Continue, Next | Left / right arrows, Tab and Enter |
-| Photo mode | Still camera, time and field-of-view sliders, Save PNG | G, Tab, arrows and Enter |
-| Pause or return | Pause button or close panel | Esc |
+| **Drive / Move** | `W` `A` `S` `D` or Arrows | On-screen buttons |
+| **Turbo Boost** | Hold `Shift` | `⚡` button |
+| **Handbrake** | `Space` | Brake button |
+| **Shift Up / Down** | `E` / `Q` | Small `↑` / `↓` buttons |
+| **Auto / Manual Gearbox** | `V` | Settings → Controls |
+| **Camera View** | `C` | Camera button |
+| **Drag to Look** | Mouse drag (auto-returns when driving) | Touch drag |
+| **Horn** | `H` | Horn button |
+| **Built-in Oud Music** | `N` | Music button |
+| **Full Map** | `M` | Map button / tap minimap |
+| **Places Passport** | `B` | Pin button |
+| **Photo Mode** | `G` | Settings → Actions |
+| **Taxi Shift / Auto Cruise** | `J` / `F` | Settings → Actions |
+| **Time of Day / Graphics** | `T` / `X` | Settings |
+| **Reset to Road** | `R` | Settings → Actions |
+| **Pause / Settings** | `Esc` / `P` | Pause / Settings buttons |
 
-The tour visits eight stops. Open the other language inside a card to read its translation. Passport stamps for all 16 places, language and settings are stored locally in the current browser and origin. Switching back to Drive from exploration places the car on a nearby road. Photo mode holds the clock and saves the rendered view without the interface.
+## 🤝 Contributing
 
-## Drive
+Contributions are warmly welcomed! Whether you want to improve 3D models, add landmarks, refine Arabic/English translations, fix audio/UI bugs, or add live radio stations:
 
-- **WASD or arrows** steer, accelerate and brake. Hold reverse after stopping. **Space** applies the handbrake. **R** returns to the road.
-- **V** switches manual and automatic. **E / Q** shift up and down. Desktop starts in manual and touch starts in automatic.
-- **C** cycles chase, cockpit, overhead and distant chase views. **H** sounds the horn. **F** starts cruise and **J** starts taxi work. Scenic drives are available from the main menu.
-- **T** jumps between daylight, sunset and night. A full cycle lasts about 24 minutes of active play. **N** toggles the existing music. Use the speaker or Settings for mute and volume.
-- **X** cycles Low, Medium, High and Ultra. Touch starts on Low and desktop on Medium. High and Ultra enable ambient occlusion and bloom. Shadow and occlusion controls are also available separately.
+1. Read [CONTRIBUTING.md](./CONTRIBUTING.md)
+2. Open an issue or pull request at [github.com/saifalmajd/mishwar](https://github.com/saifalmajd/mishwar)
 
-## Scope
+## 👤 Creator
 
-The road data and street names come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. [data/gaza.json](data/gaza.json) contains the original extract. [js/landmarks.js](js/landmarks.js) adds approximate landmark positions at runtime. Building heights, appearances, activities and some locations are interpretive. The game is a tribute and should not be used for navigation or as a dated architectural survey.
+Built by **Saif Almajd**
+- GitHub: [@saifalmajd](https://github.com/saifalmajd)
+- LinkedIn: [linkedin.com/in/saif-almajd](https://www.linkedin.com/in/saif-almajd/)
+
+## 🙏 Data & Attribution
+
+- Maps © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
+- Built with [Three.js r170](https://github.com/mrdoob/three.js/tree/r170) (MIT).
+- Full sources and historical reading list in [CREDITS.md](./CREDITS.md).
+
+> *This project is an artistic tribute and should not be used for navigation or as a dated architectural survey.*

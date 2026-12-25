@@ -1341,7 +1341,7 @@ const actions = {
   pause() { if (!S.playing || S.paused) return; more.hidden = true; S.paused = true; for (const k in keys) keys[k] = false; audio.pause(); ui.showPause(); },
   resume() { if (!S.paused) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); },
   restart() { begin(S.mode); },
-  settings() { if (S.playing && !S.paused) actions.pause(); ui.openSettings(); },
+  settings() { ui.openSettings(); },
   howto() { ui.runTutorial(); },
   info() { cardMore(); },
   more() { more.hidden = !more.hidden; if (!more.hidden) drawMore(); },

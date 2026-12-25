@@ -283,8 +283,17 @@ export function initUI(ctx) {
     ],
     about: () => {
       const a = el('div', 'about');
-      const link = el('a', null, t('creditsLink')); link.href = 'https://www.openstreetmap.org/copyright'; link.target = '_blank'; link.rel = 'noopener';
-      a.append(el('h3', null, t('lblAbout')), el('p', null, t('aboutText')), el('h3', null, t('lblCredits')), el('p', null, t('creditsFull')), link);
+      const osm = el('a', null, t('creditsLink')); osm.href = 'https://www.openstreetmap.org/copyright'; osm.target = '_blank'; osm.rel = 'noopener';
+      const gh = el('a', null, 'GitHub · @saifalmajd'); gh.href = 'https://github.com/saifalmajd'; gh.target = '_blank'; gh.rel = 'noopener';
+      const li = el('a', null, 'LinkedIn · Saif Almajd'); li.href = 'https://www.linkedin.com/in/saif-almajd/'; li.target = '_blank'; li.rel = 'noopener';
+      const repo = el('a', null, 'github.com/saifalmajd/mishwar'); repo.href = 'https://github.com/saifalmajd/mishwar'; repo.target = '_blank'; repo.rel = 'noopener';
+      const links = el('p', 'about-links'); links.append(gh, document.createTextNode('  ·  '), li);
+      a.append(
+        el('h3', null, t('lblAbout')), el('p', null, t('aboutText')),
+        el('h3', null, t('lblCreator')), el('p', null, t('creatorName')), links,
+        el('h3', null, t('lblContribute')), el('p', null, t('contributeText')), repo,
+        el('h3', null, t('lblCredits')), el('p', null, t('creditsFull')), osm
+      );
       return [a, btn(t('setReset'), () => { settings.reset(); renderSection(); }, 'danger')];
     },
   };

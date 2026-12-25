@@ -24,7 +24,7 @@
       <button class="btn ghost" data-act="howto"><span data-ic="help"></span><span data-t="howto"></span></button>
       <button class="btn ghost" id="langBtn" data-act="lang"></button>
     </nav>
-    <p class="credit"><span data-t="credit"></span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a></p>
+    <p class="credit"><span data-t="credit"></span> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a> · <a href="https://github.com/saifalmajd" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/saif-almajd/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/saifalmajd/mishwar" target="_blank" rel="noopener">Contribute</a></p>
   </div>
 </section>
 <button class="btn" id="skip" hidden></button>
@@ -35,14 +35,19 @@
   <header id="bar">
     <div class="grp">
       <button class="ib" data-act="pause" data-ttl="pause"><span data-ic="pause"></span></button>
+      <button class="ib" data-act="camera" data-ttl="camera"><span data-ic="camera"></span></button>
+      <button class="ib" data-act="map" data-ttl="mapBtn"><span data-ic="map"></span></button>
+      <button class="ib" id="book" data-ic="places"></button>
     </div>
     <div class="grp">
+      <button class="ib" data-act="horn" data-ttl="horn"><span data-ic="horn"></span></button>
+      <button class="ib" data-act="music" id="musicBtn" data-ttl="music"><span data-ic="music"></span></button>
       <button class="ib" data-act="settings" data-ttl="settings"><span data-ic="settings"></span></button>
     </div>
   </header>
   <div hidden>
-    <button id="photoBtn"></button><button id="book"></button><select id="travel"></select>
-    <button id="cruiseBtn"></button><button id="jobBtn"></button><button id="musicBtn"></button><button id="muteBtn"><span data-ic="sound"></span></button><button id="moreBtn"></button>
+    <button id="photoBtn"></button><select id="travel"></select>
+    <button id="cruiseBtn"></button><button id="jobBtn"></button><button id="muteBtn"><span data-ic="sound"></span></button><button id="moreBtn"></button>
   </div>
   <div id="more" hidden></div>
   <div id="goal"><i id="arrow" data-ic="nav"></i><span id="goalText"></span><span id="goalDist"></span></div>
