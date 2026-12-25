@@ -59,8 +59,18 @@
   <div id="keybar"></div>
   <canvas id="speedo" width="520" height="520"></canvas>
   <div id="touch">
-    <div><button data-key="left" data-ic="left" aria-label="left"></button><button data-key="right" data-ic="right" aria-label="right"></button></div>
-    <div><button class="sm" data-act="horn" data-ttl="horn"><span data-ic="horn"></span></button><button class="sm turbo-btn" data-key="turbo">⚡</button><button class="sm" data-key="sdn" data-ic="down"></button><button class="sm" data-key="sup" data-ic="up"></button><button data-key="down" data-t="brake"></button><button data-key="up" data-t="go"></button></div>
+    <div class="pad-l">
+      <button class="ps-btn steer" data-key="left" data-ic="left" data-s="28" aria-label="left"></button>
+      <button class="ps-btn steer" data-key="right" data-ic="right" data-s="28" aria-label="right"></button>
+    </div>
+    <div class="pad-r">
+      <button class="ps-btn sm act" data-act="horn" data-ttl="horn"><span data-ic="horn" data-s="18"></span></button>
+      <button class="ps-btn sm gear" data-key="sdn" data-ic="down" data-s="18" aria-label="shift down"></button>
+      <button class="ps-btn sm gear" data-key="sup" data-ic="up" data-s="18" aria-label="shift up"></button>
+      <button class="ps-btn sm boost" data-key="turbo" data-ic="bolt" data-s="20" aria-label="turbo"></button>
+      <button class="ps-btn pedal brake" data-key="down" aria-label="brake"><span data-ic="brake" data-s="24"></span></button>
+      <button class="ps-btn pedal gas" data-key="up" aria-label="accelerate"><span data-ic="gas" data-s="28"></span></button>
+    </div>
   </div>
 </div>
 <aside id="photo" hidden>

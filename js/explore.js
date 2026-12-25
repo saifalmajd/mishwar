@@ -97,8 +97,8 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
     menu.ariaLabel = tr('Travel mode', 'طريقة التنقّل');
     $('#travelHint').textContent = tr('Drag to look · Double-click to fly', 'اسحب للنظر · انقر مرتين للطيران');
     $('#skip').textContent = tr('Skip intro', 'تخطَّ المقدمة');
-    $('#touch [data-key=up]').textContent = mode === 'drive' ? tr('Go', 'انطلق') : '↑';
-    $('#touch [data-key=down]').textContent = mode === 'drive' ? tr('Brake', 'فرامل') : '↓';
+    $('#touch [data-key=up]').setAttribute('aria-label', mode === 'drive' ? tr('Go', 'انطلق') : '↑');
+    $('#touch [data-key=down]').setAttribute('aria-label', mode === 'drive' ? tr('Brake', 'فرامل') : '↓');
   }
   function change(next, reset = false) {
     if (!reset && mode === next && next !== 'tour') return;

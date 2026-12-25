@@ -77,6 +77,9 @@ const IC = {
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.2h.01"/>',
   github: '<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 10-12h-7z"/>',
+  gas: '<path d="M12 19V5M6 11l6-6 6 6"/><path d="M7 20h10"/>',
+  brake: '<rect x="6" y="4" width="12" height="16" rx="3"/><path d="M9 9h6M9 13h6"/>',
 };
 export const icon = (n, s = 24) => `<svg data-i="${n}" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
 const paintIcons = (root = document) => { for (const e of root.querySelectorAll('[data-ic]')) e.innerHTML = icon(e.dataset.ic, +e.dataset.s || 24); };
