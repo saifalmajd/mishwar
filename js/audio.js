@@ -197,9 +197,16 @@ export class GameAudio {
     const trem = gain(0.5); sg.connect(trem.gain); this.scr.g.disconnect(); this.scr.g.connect(trem); trem.connect(this.fxBus); sl.start(0);
 
     // --- ambience ---
-    this.amb = { city: noiseChain('lowpass', 170, 0.7, this.fxBus), sea: noiseChain('bandpass', 520, 0.6, this.fxBus), cricket: null };
+    this.space={};
+    for(const k of ['sea','traffic','market','birds']){
+      const pan=c.createStereoPanner(),level=gain(0);
+      pan.connect(level);level.connect(this.fxBus);this.space[k]={pan,level};
+    }
+    this.market=noiseChain('bandpass',690,1.5,this.space.market.pan);
+    this.market.g.gain.value=.08;
+    this.amb = { city: noiseChain('lowpass', 170, 0.7, this.space.traffic.pan), sea: noiseChain('bandpass', 520, 0.6, this.fxBus), cricket: null };
     const wl = c.createOscillator(), wg = gain(0.5); wl.frequency.value = 0.13; wl.connect(wg);
-    const seaMod = gain(0.5); wg.connect(seaMod.gain); this.amb.sea.g.disconnect(); this.amb.sea.g.connect(seaMod); seaMod.connect(this.fxBus); wl.start(0);
+    const seaMod = gain(0.5); wg.connect(seaMod.gain); this.amb.sea.g.disconnect(); this.amb.sea.g.connect(seaMod); seaMod.connect(this.space.sea.pan); wl.start(0);
     const co = c.createOscillator(); co.frequency.value = 4300;
     const cf = mk('bandpass', 4300, 6);
     const g1 = gain(0), l1 = c.createOscillator(), l1g = gain(0.5); l1.frequency.value = 31; l1.connect(l1g); l1g.connect(g1.gain);
@@ -431,6 +438,25 @@ export class GameAudio {
   }
 
   // ---------- ambience ----------
+  spatial(camera,S,driving,coast) {
+    if(!this.space)return;
+    const t=this.c.currentTime, pos=camera.position, right=camera.matrixWorld.elements;
+    const near=(key,points,range)=>{
+      let best=Infinity,pan=0;
+      for(const [x,z] of points){
+        const dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz,pos.y);
+        if(d<best){best=d;pan=(dx*right[0]+dz*right[2])/Math.max(1,d);}
+      }
+      this._set(this.space[key].pan.pan,clamp(pan,-1,1),t,.18);
+      this._set(this.space[key].level.gain,1/(1+(best/range)**2),t,.25);
+    };
+    this.shore ||= Array.from({length:coast.length/2},(_,i)=>coast.slice(2*i,2*i+2));
+    near('sea',this.shore,180);
+    near('birds',this.shore,410);
+    near('market',S.world.marks.filter(m=>['qissariya','fish_market','souq_zawiya'].includes(m.id)).map(m=>[m.x,m.z]),70);
+    near('traffic',S.traffic.filter(v=>!v.off&&!v.parked).map(v=>[v.g.position.x,v.g.position.z]),65);
+    this._set(this.engBus.gain,driving?this.vol.engine:0,t,.15);
+  }
   setTime(i) {
     this.time = clamp(Math.round(num(i)), 0, 2);
     if (!this.c) return;
@@ -446,7 +472,7 @@ export class GameAudio {
     next();
   }
   _gull() {
-    const t = this.c.currentTime + 0.05, n = 2 + Math.floor(Math.random() * 3), bp = this.mk('bandpass', 2200, 1.5); bp.connect(this.fxBus);
+    const t = this.c.currentTime + 0.05, n = 2 + Math.floor(Math.random() * 3), bp = this.mk('bandpass', 2200, 1.5); bp.connect(this.space.birds.pan);
     for (let i = 0; i < n; i++) {
       const o = this.c.createOscillator(), g = this.gain(), tt = t + i * 0.3, f = 1700 + Math.random() * 300;
       o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.8, tt); o.frequency.linearRampToValueAtTime(f * 1.15, tt + 0.07); o.frequency.exponentialRampToValueAtTime(f * 0.7, tt + 0.28);

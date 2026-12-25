@@ -1,4 +1,5 @@
-import { explorer, reduced } from './explore.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { explorer, reduced, tr } from './explore.js';
 import { augmentData } from './landmarks.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -20,8 +21,8 @@ const PLACES = await (await fetch('places.json')).json();
 const TIMES = [
   { name: 'day', fog: 0xcfe0ee, sun: 0xfff1d8, sunI: 3.2, hemi: 0.55, hsky: 0xdfefff, hgnd: 0x7a6a50, env: 1.0, night: 0, expo: 0.95, at: [140, 190, 90],
     sky: { zenith: 0x2a63ad, horizon: 0xb9d6ee, sunCol: 0xfff0d6, lit: 0xffffff, shade: 0x8e9db3, cover: 0.52, haze: 1 } },
-  { name: 'sunset', fog: 0xe9b58f, sun: 0xff9b52, sunI: 2.7, hemi: 0.5, hsky: 0xf0c9a8, hgnd: 0x6a5446, env: 0.8, night: 0.3, expo: 0.92, at: [230, 62, 50],
-    sky: { zenith: 0x34508a, horizon: 0xf2a46b, sunCol: 0xff9a4d, lit: 0xffc89c, shade: 0x6d5a7c, cover: 0.56, haze: 1.3 } },
+  { name: 'sunset', fog: 0xf3c4a3, sun: 0xffad6b, sunI: 2.7, hemi: 0.72, hsky: 0xf0c9a8, hgnd: 0x6a5446, env: 0.8, night: 0.3, expo: 0.92, at: [-230, 44, -80],
+    sky: { zenith: 0x416697, horizon: 0xf2a46b, sunCol: 0xff9a4d, lit: 0xffc89c, shade: 0x6d5a7c, cover: 0.56, haze: 1.3 } },
   { name: 'night', fog: 0x141c2e, sun: 0x8fa8ff, sunI: 1.4, hemi: 0.85, hsky: 0x7d91c4, hgnd: 0x5a4a3c, env: 0.85, night: 1, expo: 1.3, at: [-80, 190, -60],
     sky: { zenith: 0x040814, horizon: 0x18233d, sunCol: 0x6a7fb8, lit: 0x3d4a66, shade: 0x131a2b, cover: 0.42, stars: 1, moon: 1, haze: 0.5 } },
 ];
@@ -41,6 +42,7 @@ const real = new GameAudio();
 // sound is a nice-to-have: an audio error must never stop the game
 const audio = new Proxy(real, { get: (o, k) => (...args) => { try { const r = o[k](...args); r?.catch?.(console.warn); return r; } catch (e) { console.warn(e); } } });
 
+let hour=10, sunAt=TIMES[0].at;
 let S = null, composer = null, gtao = null;
 const fit = () => {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -117,7 +119,7 @@ scene.add(sky.mesh);
 // the visitor's car sits in a tilt group so it can lean in corners
 const car = makeCar(THREE, 0xd4402f);
 const tilt = new THREE.Group();
-while (car.group.children.length) tilt.add(car.group.children[0]);
+for(const mesh of [...car.group.children]) if(mesh.isMesh)tilt.add(mesh);
 car.group.add(tilt);
 const lamp = new THREE.SpotLight(0xfff2cf, 0, 80, 0.5, 0.6, 1);
 lamp.position.set(0, 1.1, 1.8);
@@ -201,10 +203,11 @@ $('#menu').hidden = false;
 S.orbit = 0;
 
 function setupPost() {
+  composer?.passes.forEach(p=>p.dispose?.());
   composer?.dispose?.();
   composer = null;
   if (!quality.level) return;
-  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 0 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
@@ -214,6 +217,7 @@ function setupPost() {
   const aoRender = gtao.render.bind(gtao);
   gtao.render = (...a) => { fx.visible = false; aoRender(...a); fx.visible = true; };
   composer.addPass(gtao);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.16,.45,1.15));
   composer.addPass(new OutputPass());
   composer.setSize(innerWidth, innerHeight);
 }
@@ -529,6 +533,28 @@ const travel = explorer({S,camera,places:PLACES.places,keys,ui,snapCamera,stamp,
   road(x,z) { placeOn(nearestNode(x,z),x+Math.sin(S.h)*30,z+Math.cos(S.h)*30); }
 });
 travel.labels();
+const photo=$('#photo'), clock=$('#clock'), lens=$('#lens');
+let capture=false;
+function togglePhoto(){
+  photo.hidden=!photo.hidden;
+  document.body.classList.toggle('shooting',!photo.hidden);
+  if(photo.hidden)return;
+  if(travel.mode==='tour')travel.change('fly');
+  clock.value=Math.floor(hour*60);
+  lens.value=travel.zoom;
+  clock.oninput();
+  lens.oninput();
+}
+$('#photoBtn').onclick=photo.querySelector('button').onclick=togglePhoto;
+clock.oninput=()=>{
+  hour=Number(clock.value)/60;daylight();
+  photo.querySelector('output').textContent=[Math.floor(hour),clock.value%60].map(n=>String(n).padStart(2,'0')).join(':');
+};
+lens.oninput=()=>{
+  travel.zoom=+lens.value;
+  photo.querySelectorAll('span')[1].textContent=tr('Field of view','مجال الرؤية')+' · '+lens.value+'°';
+};
+$('#savePhoto').onclick=()=>{capture=true;};
 let intro = reduced.matches ? 1 : 0;
 $('#skip').hidden=!!intro;
 $('#skip').onclick=()=>{intro=1; $('#skip').hidden=true;};
@@ -538,6 +564,7 @@ addEventListener('keydown', (e) => {
   if ($('#passport').open || e.target.matches('input,select'))return;
   if (!S.playing && e.code==='Escape') $('#skip').click();
   if (!S.playing || ui.modalOpen()) return;
+  if(e.code==='KeyG' || (e.code==='Escape'&&!$('#photo').hidden)){togglePhoto();return;}
   if(!$('#bigmap').hidden){if(['Escape','KeyM'].includes(e.code))actions.map();return;}
   if(travel.key(e))return;
   if (S.paused) { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); actions.resume(); } return; }
@@ -599,10 +626,14 @@ function showCar(dt, fwd, gas, back, hand, side) {
   S.lastFwd = fwd;
   S.roll += (rollT - S.roll) * Math.min(1, dt * 6);
   S.pitch += (clampN(-accel * 0.0022, -0.05, 0.05) - S.pitch) * Math.min(1, dt * 5);
+  // Damped chassis heave over uneven paving, wheels remain on the road.
+  const roadHeight=Math.min(1,Math.abs(fwd)/7)*(.018*Math.sin(.91*S.x+1.6*S.z)+.012*Math.sin(2.7*S.x-.8*S.z));
+  S.heaveV=((S.heaveV||0)+(roadHeight-S.tilt.position.y)*140*dt)*Math.exp(-10*dt);
+  S.tilt.position.y+=dt*S.heaveV;
   S.tilt.rotation.set(S.pitch, 0, S.roll);
   for (const w of c.wheels) w.rotation.x += (fwd / 0.36) * dt;
   for (const w of c.steer) w.rotation.y = S.steer * 0.45;
-  c.brakeMat.emissiveIntensity = (back && fwd > 0.5) || hand ? 2.4 : TIMES[S.time].night > 0.5 ? 0.9 : 0.15;
+  c.brakeMat.emissiveIntensity = (back && fwd > 0.5) || hand ? 2.4 : lampsNight > 0.5 ? 0.9 : 0.15;
   if ((hand && Math.abs(fwd) > 6) || Math.abs(side) > 4.5) for (const s of [-0.9, 0.9]) if (Math.random() < 0.5) smoke(S.x - Math.sin(S.h) * 1.4 + Math.cos(S.h) * s, S.z - Math.cos(S.h) * 1.4 - Math.sin(S.h) * s, Math.abs(side) * 0.2);
   audio.update(Math.abs(fwd), gas, { rpm: eng.rpm, gear: fwd < -0.3 ? 0 : eng.gear, limiter: eng.cut > 0, shifting: eng.shiftT > 0, skid: clampN((Math.abs(side) - 2.5) / 6, 0, 1) * (Math.abs(fwd) > 4 ? 1 : 0) + (hand && Math.abs(fwd) > 8 ? 0.6 : 0) });
   return fwd;
@@ -729,23 +760,41 @@ function snapCamera() { const [p, l] = cameraTarget(); S.camPos.copy(p); camera.
 
 /* ---------- time of day ---------- */
 function setTime(i) {
-  S.time = i;
-  const tm = TIMES[i];
-  sky.set({ ...tm.sky, sunAt: tm.at });
-  scene.fog.color.set(tm.fog);
-  scene.fog.density = i === 2 ? 0.0011 : i === 1 ? 0.0009 : 0.0007;
-  scene.environment = envs[i];
-  scene.environmentIntensity = tm.env;
-  renderer.toneMappingExposure = tm.expo;
-  S.sun.color.set(tm.sun);
-  S.sun.intensity = tm.sunI;
-  S.hemi.intensity = tm.hemi; S.hemi.color.set(tm.hsky); S.hemi.groundColor.set(tm.hgnd);
-  lampsNight = tm.night;
-  S.world.night(tm.night);
-  for (const t of S.traffic) t.g.userData.setNight?.(tm.night);
-  S.lamp.intensity = tm.night > 0.5 ? 90 : 0;
-  S.car.headMat.emissiveIntensity = tm.night ? 2.5 : 0.25;
-  audio.setTime(i);
+  hour=[10,17.5,22][i];
+  daylight();
+}
+// Artistic 24-hour clock. Interpolate sky colours in linear light.
+function daylight() {
+  const keys=[[0,2],[4.5,2],[6,1],[9,0],[14,0],[17.5,1],[19.5,2],[24,2]];
+  const j=keys.findIndex(k=>k[0]>hour);
+  const [a,i]=keys[j-1], [b,k]=keys[j];
+  const u=THREE.MathUtils.smoothstep(hour,a,b), A=TIMES[i], B=TIMES[k];
+  const mix=(x,y)=>THREE.MathUtils.lerp(x,y,u);
+  const color=(x,y)=>new THREE.Color(x).lerp(new THREE.Color(y),u);
+  const skyParams={};
+  for(const key of ['zenith','horizon','sunCol','lit','shade'])skyParams[key]=color(A.sky[key],B.sky[key]);
+  for(const key of ['haze','cover','stars','moon'])skyParams[key]=mix(A.sky[key]||0,B.sky[key]||0);
+  const angle=(hour-6)*Math.PI/12;
+  const night=mix(A.night,B.night);
+  sunAt=[225*Math.cos(angle),Math.max(28,220*Math.sin(angle)),65*Math.sin(angle)-45];
+  const lunar=THREE.MathUtils.smoothstep(night,.4,1);
+  sunAt=sunAt.map((v,n)=>THREE.MathUtils.lerp(v,TIMES[2].at[n],lunar));
+  sky.set({...skyParams,sunAt});
+  scene.fog.color.copy(color(A.fog,B.fog));
+  scene.fog.density=.00115+night*.0006;
+  const preset=u<.5?i:k;
+  if(scene.environment!==envs[preset]) {
+    scene.environment=envs[preset];audio.setTime(preset);
+  }
+  S.time=preset;
+  scene.environmentIntensity=mix(A.env,B.env);
+  renderer.toneMappingExposure=mix(A.expo,B.expo);
+  sun.color.copy(color(A.sun,B.sun));sun.intensity=mix(A.sunI,B.sunI);
+  hemi.intensity=mix(A.hemi,B.hemi);
+  hemi.color.copy(color(A.hsky,B.hsky));hemi.groundColor.copy(color(A.hgnd,B.hgnd));
+  lampsNight=night; world.night(night);
+  for(const t of S.traffic)t.g.userData.setNight?.(night);
+  S.car.headMat.emissiveIntensity=.25+night*2.4;
 }
 
 /* ---------- places, taxi jobs and scenic drives ---------- */
@@ -1035,6 +1084,7 @@ function speedo(kmh, fwd, gas, dt) {
 
 /* ---------- menu and buttons ---------- */
 function begin(mode) {
+  if(!photo.hidden)togglePhoto();
   $('#skip').click();
   travel.change('drive',true);
   audio.start();
@@ -1070,6 +1120,9 @@ function applyLang(l) {
   setLang(l);
   ui.refresh();
   if(window.__boot) travel.labels();
+  $('#photoBtn').title=$('#photoBtn').ariaLabel=tr('Photo mode · G','وضع التصوير · G');
+  $('#photo span').textContent=tr('Time of day','الوقت');
+  $('#savePhoto').textContent=tr('Save PNG','حفظ PNG');
   syncSoundButtons();
   buildKeybar();
 }
@@ -1140,8 +1193,15 @@ function tick(now) {
   if (!$('#bigmap').hidden || $('#passport').open) return;
   let fwd = 0;
   if (S.paused) { /* frozen: keep drawing the last frame */ } else if (S.playing) {
+    if($('#photo').hidden) {
+      hour=(hour+dt/60)%24;
+      if(frame%6===0)daylight();
+    }
     const driving=travel.mode==='drive';
-    if(driving) {S.lamp.intensity=lampsNight>.5?90:0;fwd=driveStep(dt);}
+    if(driving) {
+      S.lamp.intensity=lampsNight>.5?90:0;
+      if(photo.hidden)fwd=driveStep(dt);
+    }
     else {
       travel.update(dt);
       S.car.group.visible=false;
@@ -1149,11 +1209,12 @@ function tick(now) {
       for(const r of rings)r.visible=false;
       if(frame%3===0)miniMap();
     }
-    moveTraffic(dt);
+    if(photo.hidden)moveTraffic(dt);
 
-    if(driving)update(dt);
+    if(driving && photo.hidden)update(dt);
     updateLamps(dt);
-    { const cf = new THREE.Vector3(); camera.getWorldDirection(cf); const cl = Math.hypot(cf.x, cf.z) || 1; S.people?.update(dt, S.x, S.z, Math.hypot(S.v.x, S.v.z), TIMES[S.time].night, cf.x / cl, cf.z / cl); S.view = [cf.x / cl, cf.z / cl]; }
+    if(frame%6===0)audio.spatial(camera,S,driving,data.coast[0]);
+    { const cf = new THREE.Vector3(); camera.getWorldDirection(cf); const cl = Math.hypot(cf.x, cf.z) || 1; S.people?.update(dt, S.x, S.z, Math.hypot(S.v.x, S.v.z), lampsNight, cf.x / cl, cf.z / cl); S.view = [cf.x / cl, cf.z / cl]; }
 
     if(driving) {
     const [p, l] = S.free || cameraTarget();
@@ -1162,7 +1223,8 @@ function tick(now) {
     camera.position.copy(S.camPos);
     camera.lookAt(l);
     const kmh = Math.abs(fwd) * 3.6, fovT = travel.zoom-2 + Math.min(18, kmh * 0.1) + (camera.aspect < 0.8 ? 14 : 0);
-    S.fov += (fovT - S.fov) * Math.min(1, dt * 3);
+    if(!photo.hidden)S.fov=travel.zoom;
+    else S.fov += (fovT - S.fov) * Math.min(1, dt * 3);
     if (Math.abs(camera.fov - S.fov) > 0.05) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
     if (!reduced.matches && cfg.shake && kmh > 70) camera.position.y += Math.sin(now / 37) * 0.004 * (kmh - 70);
     S.car.group.visible = S.cam !== 1;
@@ -1199,12 +1261,21 @@ function tick(now) {
     s.material.opacity = u.life * 0.5;
   }
   const dtw = S.paused ? 0 : dt;
-  const [ox, oy, oz] = TIMES[S.time].at;
+  const [ox, oy, oz] = sunAt;
   S.sun.position.set(S.x + ox, oy, S.z + oz);
   S.sun.target.position.set(S.x, 0, S.z);
   S.world.update(dtw, camera.position, quality.tier);
   sky.update(performance.now() / 1000, camera.position);
   if (composer && quality.level) composer.render(); else renderer.render(scene, camera);
+  if(capture){
+    capture=false;
+    renderer.domElement.toBlob(blob=>{
+      if(!blob)return;
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(blob);link.download='Mishwar.png';link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+    });
+  }
 }
 requestAnimationFrame(tick);
 window.__game = { travel, cfg, ui, settings, eng, start: begin, state: () => S, step: (ms) => tick(last + ms), actions, keys, sound: real, quality, startDrive, goToPlace, pickArrival, spots, wallHits, PLACES, camera, renderer };

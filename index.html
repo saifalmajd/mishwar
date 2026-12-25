@@ -34,7 +34,7 @@
   <aside id="journal" hidden></aside>
   <header id="bar">
     <div class="grp">
-      <button class="ib" id="book" data-ic="places"></button><select id="travel"></select>
+      <button class="ib" id="photoBtn" data-ic="camera"></button><button class="ib" id="book" data-ic="places"></button><select id="travel"></select>
       <button class="ib" data-act="pause" data-ttl="pause"><span data-ic="pause"></span></button>
     </div>
     <div class="grp">
@@ -61,6 +61,12 @@
     <div><button class="sm" data-act="horn" data-ttl="horn"><span data-ic="horn"></span></button><button class="sm" data-key="sdn" data-ic="down"></button><button class="sm" data-key="sup" data-ic="up"></button><button data-key="down" data-t="brake"></button><button data-key="up" data-t="go"></button></div>
   </div>
 </div>
+<aside id="photo" hidden>
+<button class="ib dismiss" data-ic="close"></button>
+<label><span></span><output></output><input type="range" min="0" max="1439" id="clock"></label>
+<label><span></span><input type="range" min="24" max="94" id="lens"></label>
+<button class="btn pri" id="savePhoto"></button>
+</aside>
 <dialog id="passport"><button class="ib dismiss" data-ic="close"></button><h2></h2><input type="search" dir="auto"><div class="leaves"></div></dialog>
 <div id="bigmap"  hidden><canvas id="big"></canvas><p data-t="mapHint"></p></div>
 <div id="loading"><div class="ld"><b>مشوار</b><progress max="100" value="0"></progress><span data-t="loading">نبني الشوارع…</span></div></div>
