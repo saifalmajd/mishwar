@@ -1320,7 +1320,7 @@ function begin(mode) {
   clearTimeout(radioAutoTimer);
   radioAutoTimer = setTimeout(() => {
     if (!S.playing || S.musicOn || radio.stationId !== 'off') return;
-    const targetId = cfg.radio && cfg.radio !== 'off' ? cfg.radio : 'gaza';
+    const targetId = cfg.radio && cfg.radio !== 'off' ? cfg.radio : 'quran';
     const st = radio.play(targetId);
     settings.set('radio', st.id);
     syncRadioPill(radio.status, st);

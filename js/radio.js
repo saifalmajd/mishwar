@@ -3,6 +3,7 @@
 
 export const RADIO_STATIONS = [
   { id: 'off', name: 'Off', ar: 'متوقف', url: null },
+  { id: 'quran', name: 'Quran Radio', ar: 'إذاعة القرآن الكريم', url: 'https://live.atyaf.co/listen/shabab/stream' },
   { id: 'gaza', name: 'Gaza Radio 106.3 FM', ar: 'راديو غزة ١٠٦.٣', url: 'https://c2.radioboss.fm:8961/stream' },
   { id: 'ajyal', name: 'Ajyal Palestine', ar: 'أجيال فلسطين', url: 'https://streamer.mada.ps:8208/ajyal' },
   { id: 'raya', name: 'Raya FM', ar: 'راية إف إم', url: 'https://rstream.hadara.ps/proxy/raya/stream' },
@@ -10,7 +11,6 @@ export const RADIO_STATIONS = [
   { id: 'fairuz', name: 'Fairuz', ar: 'فيروز', url: 'https://stream.zeno.fm/xkhnk4vee18uv' },
   { id: 'omkalthom', name: 'Umm Kulthum', ar: 'أم كلثوم', url: 'https://stream.zeno.fm/zsgrfxg71s8uv' },
   { id: 'tarab', name: 'Sawt El Ghad · Tarab', ar: 'صوت الغد · طرب', url: 'https://sawtelghad.org:7007/;' },
-  { id: 'quran', name: 'Quran Radio', ar: 'إذاعة القرآن الكريم', url: 'https://live.atyaf.co/listen/shabab/stream' },
 ];
 
 export class LiveRadio {
