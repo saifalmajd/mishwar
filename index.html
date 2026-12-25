@@ -27,9 +27,14 @@
     <p class="credit"><span data-t="credit"></span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a></p>
   </div>
 </section>
+<button class="btn" id="skip" hidden></button>
 <div id="hud" hidden>
+  <div id="hoverName" hidden></div>
+  <div id="travelHint"></div>
+  <aside id="journal" hidden></aside>
   <header id="bar">
     <div class="grp">
+      <select id="travel"></select>
       <button class="ib" data-act="pause" data-ttl="pause"><span data-ic="pause"></span></button>
     </div>
     <div class="grp">

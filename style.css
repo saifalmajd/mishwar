@@ -327,3 +327,26 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
   #mini{top:164px;width:88px;height:88px}
 }
 .ld{margin:auto;align-items:center;text-align:center}.ld progress{width:80%;height:7px;accent-color:var(--accent)}
+#view{touch-action:none}
+#menu .side{width:min(410px,100%);background:rgba(13,30,34,.91);padding-block:clamp(16px,3vh,36px)}
+#modes{margin-top:18px}
+.mode{padding:9px 13px;min-height:54px}
+.mode:nth-child(n+5){min-height:42px}
+.mode:nth-child(n+5) small{display:none}
+.mode:nth-child(n+5) b{font-size:16px}
+#skip,#travelHint,#hoverName,#journal{position:fixed;z-index:5;background:var(--hud2);border-radius:14px;color:var(--t1);padding:12px 18px}
+#skip{bottom:22px;inset-inline-end:22px;cursor:pointer}
+#travel{pointer-events:auto;background:var(--s2);color:var(--accent);border:0;font:inherit;border-radius:9px;max-width:164px;padding:0 10px;cursor:pointer}
+#hoverName{pointer-events:none;color:var(--accent)}
+#travelHint{bottom:55px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;pointer-events:none}
+#journal{inset-inline-start:16px;top:82px;width:min(355px,92vw);max-height:calc(100dvh - 190px);overflow:auto;touch-action:pan-y;padding:20px;line-height:1.55;animation:arrive .32s ease-out}
+#journal small{color:var(--accent)}
+#journal p{margin-block:10px;font-size:15px}
+#journal button{background:var(--s3);color:white;cursor:pointer;border:none;padding:9px;border-radius:9px;margin:2px}
+.dismiss{float:inline-end;min-width:36px;font-size:18px}
+@keyframes arrive{from{transform:translateY(12px);opacity:0}}
+body[data-travel=drive] #travelHint,body[data-travel=tour] #travelHint,
+body:not([data-travel=drive]) :is(#speedo,#goal,#keybar,#card,#jobBtn,#cruiseBtn,[data-act=camera],[data-act=horn]),
+body[data-travel=tour] #touch{display:none}
+body[data-travel=fly] #touch button.sm[data-key]{display:block}
+@media(max-width:760px){#travel{max-width:120px;font-size:14px}#travelHint{display:none}#journal{top:72px;max-height:45dvh}#skip{bottom:10px}#menu .side{width:100%;margin-top:auto;height:auto;max-height:78dvh}#menu{align-items:flex-end}.mode small{display:none}.mode{min-height:44px}.menubar{margin-top:6px}.credit{padding-top:8px}#skip{top:8px;bottom:auto}}

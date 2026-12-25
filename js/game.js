@@ -1,3 +1,4 @@
+import { explorer, reduced } from './explore.js';
 import { augmentData } from './landmarks.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -180,7 +181,7 @@ function updateLamps(dt) {
 const graph = makeGraph(world.roads);
 S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: new Set(JSON.parse(localStorage.getItem('mishwar.gaza') || '[]')), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0 };
 const ui = initUI({
-  S: () => S, PLACES, begin, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
+  S: () => S, PLACES, begin, travel(mode) { begin('roam'); travel.change(mode); if(mode==='fly')travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l),
 });
 const vehMod = await import('./vehicles.js').catch(() => null);
@@ -196,7 +197,7 @@ applyLang(lang);
 await progress(100);
 $('#loading').hidden = true;
 $('#menu').hidden = false;
-ui.maybeOnboard();
+
 S.orbit = 0;
 
 function setupPost() {
@@ -422,7 +423,7 @@ function pickArrival(id) {
 function setSpot(c) { Object.assign(S, { x: c.x, z: c.z, h: c.h, v: { x: 0, z: 0 } }); S.path = null; }
 // a short camera move: from a high side view over the car, down into the chase camera
 function startReveal(c) {
-  if (!c) return;
+  if (!c || reduced.matches) return;
   const sw = SEA_PLACES.has(c.m.id);
   S.reveal = { t: 0, dur: 2.5, side: sw ? 1 : (Math.sin(c.h) * (c.m.z - c.z) - Math.cos(c.h) * (c.m.x - c.x) > 0 ? 1 : -1), sea: sw, m: c.m };
 }
@@ -518,9 +519,24 @@ function yieldAhead(direction, distance) {
 
 /* ---------- input ---------- */
 const keys = {};
+function stamp(m) {
+  if(S.found.has(m.id))return;
+  S.found.add(m.id);
+  try {localStorage.setItem('mishwar.gaza',JSON.stringify([...S.found]));} catch {}
+  audio.chime();
+}
+const travel = explorer({S,camera,places:PLACES.places,keys,ui,snapCamera,stamp,
+  road(x,z) { placeOn(nearestNode(x,z),x+Math.sin(S.h)*30,z+Math.cos(S.h)*30); }
+});
+travel.labels();
+let intro = reduced.matches ? 1 : 0;
+$('#skip').hidden=!!intro;
+$('#skip').onclick=()=>{intro=1; $('#skip').hidden=true;};
+
 const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake' };
 addEventListener('keydown', (e) => {
-  if (!S.playing || ui.modalOpen()) return;
+  if (!S.playing && e.code==='Escape') $('#skip').click();
+  if (!S.playing || ui.modalOpen() || travel.key(e)) return;
   if (S.paused) { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); actions.resume(); } return; }
   const k = KEYMAP[e.code];
   if (k) { keys[k] = true; e.preventDefault(); return; }
@@ -790,10 +806,8 @@ function startDrive(def) {
 function update(dt) {
   for (const m of S.world.marks) {
     if (S.found.has(m.id) || Math.hypot(S.x - m.x, S.z - m.z) > m.reach) continue;
-    S.found.add(m.id);
-    try { localStorage.setItem('mishwar.gaza', JSON.stringify([...S.found])); } catch {}
+    stamp(m);
     const p = pick(PLACES.places[m.id]);
-    audio.chime();
     card(p.name, t('placeOf', digits(S.found.size), digits(S.world.marks.length)), null, 3200, p.fact);
   }
   const speed = Math.hypot(S.v.x, S.v.z);
@@ -931,6 +945,12 @@ $('#big').onclick = (e) => {
   const cv = $('#big'), box = cv.getBoundingClientRect();
   const x = ((e.clientX - box.left) / box.width) * cv.width - S.map.ox, z = ((e.clientY - box.top) / box.height) * cv.height - S.map.oz;
   const m = S.world.marks.find((m) => Math.hypot(m.x - x, m.z - z) < cv.width / 30);
+  if(travel.mode!=='drive'){
+    $('#bigmap').hidden=true;
+    if(m){travel.change('fly');travel.go(m);}
+    else {travel.change('walk');placeOn(nearestNode(x,z),x,z);travel.change('walk',true);}
+    return;
+  }
   const n = m ? nearestNode(m.x, m.z, (_, d) => d > m.reach + 15) : nearestNode(x, z);
   if (n) { placeOn(n, m ? m.x : n.out[0].to.x, m ? m.z : n.out[0].to.z); snapCamera(); }
   $('#bigmap').hidden = true;
@@ -1010,6 +1030,8 @@ function speedo(kmh, fwd, gas, dt) {
 
 /* ---------- menu and buttons ---------- */
 function begin(mode) {
+  $('#skip').click();
+  travel.change('drive',true);
   audio.start();
   audio.resume();
   ui.hidePause();
@@ -1042,6 +1064,7 @@ function goToPlace(id) {
 function applyLang(l) {
   setLang(l);
   ui.refresh();
+  if(window.__boot) travel.labels();
   syncSoundButtons();
   buildKeybar();
 }
@@ -1078,7 +1101,7 @@ const actions = {
   cruise() { S.cruise = !S.cruise; S.path = null; $('#cruiseBtn').classList.toggle('on', S.cruise); ui.notify('cruise'); },
   job() { const on = !$('#jobBtn').classList.contains('on'); $('#jobBtn').classList.toggle('on', on); if (on) newFare(); else S.job = null; ui.notify('job'); },
   time() { setTime((S.time + 1) % TIMES.length); },
-  camera() { S.cam = (S.cam + 1) % 4; ui.notify('camera'); },
+  camera() { travel.change('drive',true); S.cam = (S.cam + 1) % 4; ui.notify('camera'); },
   music() { const on = audio.toggleMusic(); S.musicOn = on; syncSoundButtons(); },
   mute() { audio.toggleMute(); syncSoundButtons(); },
   horn() { audio.horn(); ui.notify('horn'); },
@@ -1103,6 +1126,7 @@ addEventListener('pointerdown', (e) => { if (!more.hidden && !e.target.closest('
 for (const el of document.querySelectorAll('[data-act]')) el.addEventListener('click', () => { actions[el.dataset.act](); el.blur(); });
 
 /* ---------- loop ---------- */
+const Tmix = THREE.MathUtils.lerp;
 let last = performance.now(), frame = 0, keysT = 0;
 function tick(now) {
   requestAnimationFrame(tick);
@@ -1111,26 +1135,37 @@ function tick(now) {
   if (!$('#bigmap').hidden) return;
   let fwd = 0;
   if (S.paused) { /* frozen: keep drawing the last frame */ } else if (S.playing) {
-    fwd = driveStep(dt);
+    const driving=travel.mode==='drive';
+    if(driving) fwd=driveStep(dt);
+    else {
+      travel.update(dt);
+      S.car.group.visible=false;
+      S.beacon.visible=false;
+      for(const r of rings)r.visible=false;
+      if(frame%3===0)miniMap();
+    }
     moveTraffic(dt);
 
-    update(dt);
+    if(driving)update(dt);
     updateLamps(dt);
     { const cf = new THREE.Vector3(); camera.getWorldDirection(cf); const cl = Math.hypot(cf.x, cf.z) || 1; S.people?.update(dt, S.x, S.z, Math.hypot(S.v.x, S.v.z), TIMES[S.time].night, cf.x / cl, cf.z / cl); S.view = [cf.x / cl, cf.z / cl]; }
 
+    if(driving) {
     const [p, l] = S.free || cameraTarget();
+    travel.orbitCar(p,l);
     if (S.reveal && S.cam === 0 && !S.free) { revealCam(dt, p, l); S.camPos.copy(p); } else S.camPos.lerp(p, Math.min(1, S.free ? 1 : dt * (S.cam === 1 ? 40 : 6)));
     camera.position.copy(S.camPos);
     camera.lookAt(l);
-    const kmh = Math.abs(fwd) * 3.6, fovT = 60 + Math.min(18, kmh * 0.1) + (camera.aspect < 0.8 ? 14 : 0);
+    const kmh = Math.abs(fwd) * 3.6, fovT = travel.zoom-2 + Math.min(18, kmh * 0.1) + (camera.aspect < 0.8 ? 14 : 0);
     S.fov += (fovT - S.fov) * Math.min(1, dt * 3);
     if (Math.abs(camera.fov - S.fov) > 0.05) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
-    if (cfg.shake && kmh > 70) camera.position.y += Math.sin(now / 37) * 0.004 * (kmh - 70);
+    if (!reduced.matches && cfg.shake && kmh > 70) camera.position.y += Math.sin(now / 37) * 0.004 * (kmh - 70);
     S.car.group.visible = S.cam !== 1;
     speedo(kmh, fwd, keys.up, dt);
     if ((keysT += dt) > 20 && !document.body.classList.contains('keysgone')) document.body.classList.add('keysgone');
     if (frame % 2 === 0) miniMap();
     ui.tick(dt, { kmh, rpm: eng.rpm, gear: eng.gear, gas: !!keys.up && !S.cruise, auto: eng.auto, keys, job: !!(S.job || S.drive) });
+    }
     if (frame % 15 === 0) {
       const bearing = ((Math.atan2(Math.sin(S.h), -Math.cos(S.h)) * 180) / Math.PI + 360) % 360;
       $('#compass').textContent = t('dir' + (Math.round(bearing / 45) % 8));
@@ -1138,13 +1173,16 @@ function tick(now) {
       $('#streetName').textContent = sn; $('#street').classList.toggle('none', !sn);
     }
   } else {
-    // the menu sits over a slow flight around the Great Omari Mosque
-    S.orbit += dt * 0.07;
-    const m = S.world.marks.find((m) => m.id === 'omari_mosque');
-    camera.position.set(m.x + Math.sin(S.orbit) * 85, 26 + Math.sin(S.orbit * 0.7) * 6, m.z + Math.cos(S.orbit) * 85);
-    camera.lookAt(m.x, 14, m.z);
-    S.car.group.visible = false;
-    S.x = m.x; S.z = m.z + 60;
+    const m=world.marks.find(m=>m.id==='omari_mosque');
+    const port=world.marks.find(m=>m.id==='gaza_port');
+    intro=reduced.matches?1:Math.min(1,intro+dt/12);
+    $('#skip').hidden=intro>=1;
+    const u=intro*intro*(3-2*intro);
+    const x=Tmix(port.x-260,m.x+58,u), z=Tmix(port.z-80,m.z-64,u);
+    camera.position.set(x, Tmix(52,42,u)+280*Math.sin(Math.PI*u), z);
+    camera.lookAt(x+Tmix(230,-58,u),Tmix(3,14,u),z+Tmix(86,64,u));
+    S.car.group.visible=false;
+    S.x=x;S.z=z;
   }
   frame++;
   for (const s of puffs) if (s.visible && !S.paused) {
@@ -1164,5 +1202,5 @@ function tick(now) {
   if (composer && quality.level) composer.render(); else renderer.render(scene, camera);
 }
 requestAnimationFrame(tick);
-window.__game = { cfg, ui, settings, eng, start: begin, state: () => S, step: (ms) => tick(last + ms), actions, keys, sound: real, quality, startDrive, goToPlace, pickArrival, spots, wallHits, PLACES, camera, renderer };
+window.__game = { travel, cfg, ui, settings, eng, start: begin, state: () => S, step: (ms) => tick(last + ms), actions, keys, sound: real, quality, startDrive, goToPlace, pickArrival, spots, wallHits, PLACES, camera, renderer };
 window.__boot = Math.round(performance.now());

@@ -52,6 +52,8 @@ const IC = {
   close: '<path d="M5 5l14 14M19 5L5 19"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17.2h.01"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18"/>',
+  walk: '<circle cx="13" cy="4" r="2"/><path d="M5 13l3-4 5-1 3 5 4 1M13 8l-3 8-5 5m6-8 5 4 1 5"/>',
+  fly: '<path d="M3 11 21 3l-8 18-2-8zM11 13 21 3"/>',
   roam: '<circle cx="12" cy="12" r="9"/><path d="M15.7 8.3l-2.1 5.3-5.3 2.1 2.1-5.3z"/>',
   scenic: '<path d="M3 19h18M6 19a6 6 0 0 1 12 0M12 5v3M4.6 10.2l2 1.8M19.4 10.2l-2 1.8"/>',
   places: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -349,7 +351,11 @@ export function initUI(ctx) {
       b.onclick = fn; cards.append(b); return b;
     };
     const marks = known(S_), found = marks.filter((m) => S_.found.has(m.id)).length, total = marks.length;
-    card('roam', t('modeRoam'), t('modeRoamSub'), () => ctx.begin('roam'));
+    const name = (en,ar)=>lang==='ar'?ar:en;
+    card('roam',name('Drive','قيادة'),t('modeRoamSub'),()=>ctx.begin('roam'));
+    card('walk',name('Walk','مشي'),name('Explore at street level','تجوّل بين الأزقة'),()=>ctx.travel('walk'));
+    card('fly',name('Free Fly','طيران حر'),name('See the city from above','شاهد المدينة من الأعلى'),()=>ctx.travel('fly'));
+    card('scenic',name('Guided Tour','جولة بصحبة دليل'),name('From the port to the old town','من الميناء إلى البلدة القديمة'),()=>ctx.travel('tour'));
     card('job', t('modeTaxi'), t('modeTaxiSub'), () => ctx.begin('taxi'));
     card('scenic', t('modeScenic'), t('modeScenicSub'), () => openPicker('scenic'));
     card('places', t('modePlaces'), t('modePlacesSub'), () => openPicker('places'), [t('tutStep', digits(found), digits(total)), t('placesProgress', digits(found), digits(total))]);
