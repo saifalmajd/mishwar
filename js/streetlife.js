@@ -5,6 +5,7 @@
 // All flat colours, no gradients.
 // Everything static is merged into a few vertex-coloured chunks; animated bits are instanced.
 
+import { frontage } from './neighbourhood.js';
 export function buildStreetLife(THREE, ctx) {
   if (typeof window !== 'undefined' && window.__NOSL) return null;
   const { group, rnd, roads, walls, binfo, data, night } = ctx;
@@ -180,6 +181,7 @@ export function buildStreetLife(THREE, ctx) {
       }
     }
     stats.edges = edges.length;
+    updaters.push(frontage(group,edges));
   });
   const onEdge = (e, t, off) => [e.ax + e.tx * t + e.nx * off, e.az + e.tz * t + e.nz * off];
 
@@ -461,6 +463,7 @@ export function buildStreetLife(THREE, ctx) {
     const cc = pick(PLASTIC), n = 2 + ((rnd() * 3) | 0);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + R(-0.3, 0.3), G = sub(F, Math.sin(a) * 0.72, 0, Math.cos(a) * 0.72, a + PI);
+      if(i<2 && chance(.58))person(b,G,0,0,0,0,{sit:true});
       box(b, G, 0, 0.45, 0, 0.42, 0.04, 0.42, cc); box(b, G, 0, 0.68, -0.2, 0.42, 0.42, 0.04, cc);
       for (const sx of [-0.18, 0.18]) for (const sz of [-0.18, 0.18]) box(b, G, sx, 0.22, sz, 0.035, 0.45, 0.035, shade(cc, 0.8));
     }
@@ -1173,6 +1176,24 @@ export function buildStreetLife(THREE, ctx) {
     animate(0, null);
     let acc = 0; updaters.push((dt, cam) => { acc += dt; if (acc < 0.033) return; animate(acc, cam); acc = 0; });
   });
+
+  // A game of catch on clear ground in the parks.
+  for(const park of parkP) {
+    const [x0,z0,x1,z1]=park.bb;
+    const x=(x0+x1)/2,z=(z0+z1)/2;
+    if(!inPark(x,z)||!free(x,z,4,5)||!free(x-2,z,2,4)||!free(x+2,z,2,4))continue;
+    for(const s of [-1,1]) {
+      const f=frame(x+s*2,.07,z,-s*PI/2).scale(new THREE.Vector3(.73,.73,.73));
+      person(B(x,z),f,0,0,0,0,{shirt:s<0?0xc55037:0x287a87});
+    }
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(.135,10,7),new THREE.MeshStandardMaterial({color:0xe09339}));
+    group.add(ball);
+    updaters.push((dt,cam,t)=>{
+      const u=Math.abs((t*.84)%2-1);
+      ball.position.set(x+3.46*(u-.5),.72+4.4*u*(1-u),z);
+    });
+    count('catch');
+  }
 
   /* ---------- build the static chunks ---------- */
   const mainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });

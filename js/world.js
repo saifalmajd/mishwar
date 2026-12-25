@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { harbour } from './neighbourhood.js';
 import { buildLandmark } from './landmarks.js';
 
 // ---- optional pieces: if one of them fails to load or run, the city still builds ----
@@ -304,7 +305,7 @@ export async function buildWorld(data, opts = {}) {
   group.add(ground);
 
   /* sea, beach and foam */
-  const seaS = new Soup(46), sea2S = new Soup(19), beachS = new Soup(10), foamS = new Soup(), parkS = new Soup(8), wetS = new Soup(10);
+  const seaS = new Soup(17), sea2S = new Soup(7), beachS = new Soup(10), foamS = new Soup(), parkS = new Soup(8), wetS = new Soup(10);
   const rocks = [], wood = [];
   const seaCol = C(0xffffff), sandCol = C(0xffffff);
   for (const s of data.sea) { polygon(seaS, pairs(s), 0.03, seaCol); polygon(sea2S, pairs(s), 0.03, seaCol); }
@@ -336,19 +337,29 @@ export async function buildWorld(data, opts = {}) {
   wn.repeat.set(1, 1);
   const wn2 = wn.clone();
   wn2.needsUpdate = true;
-  const sea = seaS.mesh(new THREE.MeshPhysicalMaterial({ color: 0x0d6f96, roughness: 0.12, metalness: 0.0, normalMap: wn, normalScale: new THREE.Vector2(0.28, 0.28), clearcoat: 0.5, clearcoatRoughness: 0.08, envMapIntensity: 1.1 }));
+  const sea = seaS.mesh(new THREE.MeshPhysicalMaterial({ color: 0x116478, roughness: 0.22, metalness: 0.0, normalMap: wn, normalScale: new THREE.Vector2(0.28, 0.28), clearcoat: 0.5, clearcoatRoughness: 0.08, envMapIntensity: 1.1 }));
+  // Combine two rotated ripple scales before specular lighting.
+  sea.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
+      THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`
+        vec2 uv=mat2(.78,.63,-.63,.78)*vNormalMapUv;
+        mapN.xy+=.6*(texture2D(normalMap,uv*2.71).xy*2.-1.);
+        mapN.xy+=.36*(texture2D(normalMap,uv*6.13).xy*2.-1.);
+        mapN.xy*=normalScale;
+      `));
+  };
   group.add(sea);
   const sea2 = sea2S.mesh(new THREE.MeshStandardMaterial({ color: 0x7fd0e6, roughness: 0.25, normalMap: wn2, normalScale: new THREE.Vector2(0.22, 0.22), transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   sea2.position.y = 0.012;
   group.add(sea2);
-  const beach = beachS.mesh(lit({ map: sandTex(), color: SAND }));
+  const beach = beachS.mesh(lit({ side:THREE.DoubleSide, map: sandTex(), color: SAND }));
   beach.receiveShadow = true;
   beach.material.map.repeat.set(1, 1);
   group.add(beach);
-  const wetM = wetS.mesh(lit({ color: 0xffffff, vertexColors: true, roughness: 0.6 }));
+  const wetM = wetS.mesh(lit({ side:THREE.DoubleSide, color: 0xffffff, vertexColors: true, roughness: 0.6 }));
   wetM.receiveShadow = true; group.add(wetM);
   const foamTexture = foamTex();
-  const foam = foamS.mesh(new THREE.MeshBasicMaterial({ map: foamTexture, transparent: true, opacity: 0.85, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -3 }));
+  const foam = foamS.mesh(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: foamTexture, transparent: true, opacity: 0.85, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -3 }));
   group.add(foam);
   const park = parkS.mesh(lit({ map: grassTex(), color: 0xffffff }));
   park.receiveShadow = true;
@@ -927,6 +938,19 @@ export async function buildWorld(data, opts = {}) {
       }
     }
   }
+  const rockBoats=harbour(marks, group);
+  const breeze={value:0};
+  for(const mat of [canopyMat,leafMat,palmMeshes[1].material]){
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.windTime=breeze;
+      shader.vertexShader='uniform float windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        vec3 transformed=position;
+        float phase=dot(instanceMatrix[3].xz,vec2(.11,.18));
+        float w=sin(windTime*1.5+phase)+.35*sin(3.2*windTime+position.z+phase);
+        transformed.x+=.018*max(position.y-1.,0.)*w;
+      `);
+    };
+  }
   const clock = { t: 0 };
   return {
     group, walls, roads, marks, clouds, props, half: data.half, night(on) {
@@ -937,6 +961,7 @@ export async function buildWorld(data, opts = {}) {
     update(dt, cam, tier=1) {
       refresh(cam,tier);
       clock.t += dt;
+      breeze.value=clock.t;rockBoats(clock.t,cam);
       wn.offset.set(clock.t * 0.012, clock.t * 0.007);
       wn.repeat.set(1 / 1.0, 1 / 1.0);
       wn2.offset.set(-clock.t * 0.009, clock.t * 0.015);

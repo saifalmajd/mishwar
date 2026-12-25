@@ -328,6 +328,12 @@ const BUILD = {
     for (let x = -19; x <= 19; x += 3.8) K.box(1.8, 1.1, 1, ST2, x, 12, -8.6);
     K.merlons(-20, -25.4, 20, -25.4, 12, ST2, 3.8, 1.8, 1.1, 1);
     for (let b = 0; b < 4; b++) K.box(40.4, 0.25, 17.4, ST2, 0, 2.2 + b * 2.6, -17);
+    // Recesses and stone surrounds on the street elevation (interpretive).
+    for(let x=-16;x<=16;x+=4){
+      K.win(1.35,3.1,x,5.25,-25.72,Math.PI,0x423930,LT);
+      K.box(1.94,.18,.5,ST2,x,5,-25.66);
+      K.box(.55,10.6,.55,ST2,x+2,.3,-25.58);
+    }
     // front portico: seven pointed arches in front of the hall
     for (let i = 0; i < 7; i++) {
       const x = -15 + i * 5;
@@ -842,11 +848,19 @@ function buildLegacy(THREE, type) {
       }
       const hull = [0x1f6fb2, 0xc0392b, 0xf2efe6, 0x2f9e78, 0xe0a526];
       for (let i = 0; i < 12; i++) {
+        const start=root.children.length;
         const x = -24 + (i % 6) * 9.6 + (i > 5 ? 3 : 0), z = -11 - (i > 5 ? 17 : 0) - (i % 3) * 1.6, c = hull[i % hull.length];
         const s = new THREE.Shape([[-1.5, -3], [1.5, -3], [1.6, 1.4], [0, 4.2], [-1.6, 1.4]].map(([a, b]) => new THREE.Vector2(a, b)));
         add(new THREE.ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: false }).rotateX(Math.PI / 2), c, x, 1.3, z, (i % 5) * 0.14 - 0.3);
         box(1.8, 1.2, 2, 0xf2efe6, x, 1.3, z - 0.8);
         cyl(0.09, 0.09, 4.5, 0x6e5138, x, 1.3, z + 1, 6);
+        box(1.86,.52,1.5,0x345768,x,1.79,z-.62);
+        box(2.12,.15,2.25,c,x,2.5,z-.8);
+        const boat=new THREE.Group();
+        boat.name='moored';
+        boat.position.set(x,0,z);
+        for(const m of root.children.slice(start)){m.position.sub(boat.position);boat.add(m);}
+        root.add(boat);
       }
       cyl(1.6, 2.2, 14, 0xf2efe6, 30, 1, -47);
       cyl(1.9, 1.9, 2.4, 0xc0392b, 30, 8, -47);
