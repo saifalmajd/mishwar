@@ -151,8 +151,8 @@ export class GameAudio {
     // iOS unlock: play a silent buffer inside the gesture
     try { const b = this.c.createBuffer(1, 1, 22050), s = this.c.createBufferSource(); s.buffer = b; s.connect(this.c.destination); s.start(0); } catch (e) { /* ignore */ }
   }
-  resume() { if (this.c && this.c.state !== 'running') return this.c.resume(); }
-  pause() { if (this.c && this.c.state === 'running') return this.c.suspend(); }
+  resume() { this._manualPause = false; if (this.c && this.c.state !== 'running') return this.c.resume().catch?.(() => {}); }
+  pause() { this._manualPause = true; if (this.c && this.c.state === 'running') return this.c.suspend().catch?.(() => {}); }
 
   _set(p, v, t, tc = 0.05) { p.setTargetAtTime(num(v), t, tc); }
 
@@ -262,7 +262,18 @@ export class GameAudio {
 
     this.setTime(this.time);
     if (!offline) {
-      document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (this.c && this.c.state === 'running') this.c.suspend().catch?.(() => {});
+        } else if (!this._manualPause && this.c && this.c.state !== 'running') {
+          this.c.resume().catch?.(() => {});
+        }
+      });
+      c.addEventListener?.('statechange', () => {
+        if (!document.hidden && !this._manualPause && c.state === 'interrupted') {
+          c.resume().catch?.(() => {});
+        }
+      });
       this._gullLoop();
       this._planeLoop();
     }

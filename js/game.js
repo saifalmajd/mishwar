@@ -79,6 +79,7 @@ $('#radioPillMain')?.addEventListener('click', () => {
 });
 radio.onStatus((st, station) => {
   syncRadioPill(st, station);
+  if (S?.playing && !S?.paused && !document.hidden) audio.resume();
   if (st === 'error' && station && station.id !== 'off') {
     ui?.toast?.(t('radioStatusError'), { kind: 'warn', ms: 3200, ic: 'music' });
   } else if (st === 'playing' && station && station.id !== 'off') {

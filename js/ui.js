@@ -159,7 +159,7 @@ export function initUI(ctx) {
     toast(text, { kind: 'hint', ms: 5200, ic: 'info' });
     return true;
   }
-  let still = 0, played = 0;
+  let still = 0, played = 0, highRevT = 0, lastRedlineT = -99;
 
   /* ----- modal plumbing ----- */
   const modals = [];
@@ -412,10 +412,21 @@ export function initUI(ctx) {
     played += dt;
     still = info.kmh < 2 ? still + dt : 0;
     if (tu.on || modalOpen()) return;
-    if (!info.auto && info.gas && info.rpm > 6350 && info.gear < 6) hint('redline', hintText('hintRedline'));
-    else if (!info.auto && info.gas && info.gear > 1 && info.rpm < 1700 && info.kmh > 8) hint('lug', hintText('hintLug'));
-    else if (still > 25 && !info.job) { hint('stuck', hintText('hintStuck')); still = 0; }
-    else if (played > 90) hint('map', hintText('hintMap'));
+    const inHighRev = !info.auto && info.gas && info.rpm > 6200 && info.gear < 6;
+    if (inHighRev) {
+      highRevT += dt;
+      if (info.rpm > 6350) hint('redline', hintText('hintRedline'));
+      if (highRevT > 2.5 && played - lastRedlineT > 14) {
+        lastRedlineT = played;
+        highRevT = 0;
+        toast(hintText('hintRedlineAuto'), { kind: 'hint', ms: 5800, ic: 'info' });
+      }
+    } else {
+      highRevT = Math.max(0, highRevT - dt * 2);
+    }
+    if (!inHighRev && !info.auto && info.gas && info.gear > 1 && info.rpm < 1700 && info.kmh > 8) hint('lug', hintText('hintLug'));
+    else if (!inHighRev && still > 25 && !info.job) { hint('stuck', hintText('hintStuck')); still = 0; }
+    else if (!inHighRev && played > 90) hint('map', hintText('hintMap'));
   }
 
   /* ----- main menu ----- */

@@ -22,15 +22,24 @@ export class LiveRadio {
     this.muted = false;
     this.status = 'idle'; // idle | loading | playing | error
     this.listeners = new Set();
+    this._seq = 0;
 
     const emit = (st) => {
       this.status = st;
       this.listeners.forEach((fn) => { try { fn(st, this.current()); } catch { /* ignore */ } });
     };
-    this.el.addEventListener('playing', () => emit('playing'));
-    this.el.addEventListener('waiting', () => { if (this.stationId !== 'off') emit('loading'); });
-    this.el.addEventListener('error', () => { if (this.stationId !== 'off') emit('error'); });
-    this.el.addEventListener('pause', () => { if (this.stationId === 'off') emit('idle'); });
+    this.el.addEventListener('playing', () => {
+      if (this.stationId !== 'off') emit('playing');
+    });
+    this.el.addEventListener('waiting', () => {
+      if (this.stationId !== 'off' && this.status !== 'idle') emit('loading');
+    });
+    this.el.addEventListener('error', () => {
+      if (this.stationId !== 'off' && this.el.getAttribute('src')) emit('error');
+    });
+    this.el.addEventListener('pause', () => {
+      if (this.stationId === 'off') emit('idle');
+    });
   }
 
   onStatus(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
@@ -48,6 +57,7 @@ export class LiveRadio {
   }
 
   play(id) {
+    const seq = ++this._seq;
     this.stationId = id || 'off';
     const st = this.current();
     if (!st || !st.url) {
@@ -62,11 +72,14 @@ export class LiveRadio {
       this.status = 'loading';
       this.listeners.forEach((fn) => { try { fn('loading', st); } catch { /* ignore */ } });
       const p = this.el.play();
-      if (p && p.catch) p.catch(() => {
+      if (p && p.catch) p.catch((err) => {
+        // Ignore stale rejections or aborts caused by rapidly switching channels
+        if (seq !== this._seq || err?.name === 'AbortError' || this.stationId === 'off') return;
         this.status = 'error';
         this.listeners.forEach((fn) => { try { fn('error', st); } catch { /* ignore */ } });
       });
     } catch {
+      if (seq !== this._seq) return st;
       this.status = 'error';
       this.listeners.forEach((fn) => { try { fn('error', st); } catch { /* ignore */ } });
     }
@@ -87,12 +100,15 @@ export class LiveRadio {
   resume() {
     if (this.stationId === 'off') return;
     try {
+      this.el.volume = this.muted ? 0 : this.volume;
+      this.el.muted = this.muted;
       const p = this.el.play();
       if (p && p.catch) p.catch(() => { /* user gesture may be required */ });
     } catch { /* ignore */ }
   }
 
   stop() {
+    this._seq++;
     this.stationId = 'off';
     try {
       this.el.pause();
