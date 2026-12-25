@@ -623,8 +623,8 @@ const BUILD = {
     K.merlons(-6, 0, 6, 0, 10.2, ST2, 2, 1.1, 0.9, 1);
     K.arch(6.4, 6.6, LT, 0, 0.2, 1.6, 0, true, 0.2, 0.55);
     K.arch(6.4, 6.6, LT, 0, 0.2, -1.8, 0, true, 0.2, 0.55);
-    K.label(7, 1.9, [['سوق الزاوية', 80, '#3a2a10'], ['Souq al-Zawiya · Gold Market', 34, '#5a4520']], '#e4c566', 0, 8.0, 1.62);
-    K.label(7, 1.9, [['سوق الزاوية', 80, '#3a2a10'], ['Souq al-Zawiya · Gold Market', 34, '#5a4520']], '#e4c566', 0, 8.0, -1.82, Math.PI);
+    K.label(7, 1.9, [['سوق الزاوية', 80, '#3a2a10'], ['Souq al-Zawiya', 34, '#5a4520']], '#e4c566', 0, 8.0, 1.62);
+    K.label(7, 1.9, [['سوق الزاوية', 80, '#3a2a10'], ['Souq al-Zawiya', 34, '#5a4520']], '#e4c566', 0, 8.0, -1.82, Math.PI);
     // striped awnings and little gold shops on both sides
     const stripes = [0xc8452f, 0xf0ead8, 0x1f6f78, 0xe0a526];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
@@ -655,9 +655,9 @@ const BUILD = {
       K.arch(9, 8.2, LT, 0, 0.2, z + 1.1 * Math.sign(z), 0, true, 0.2, 0.7);
       K.merlons(-7, z, 7, z, 9.8, ST2, 2.4, 1.3, 0.9, 1);
     }
-    K.label(8, 1.7, [['القيسارية', 96, '#fff'], ['Al-Qissariya covered market', 38, '#f1d89a']], '#6b3f2a', 0, 7.2, 18.35);
+    K.label(8, 1.7, [['القيسارية', 96, '#fff'], ['Al-Qissariya · Gold Market', 38, '#f1d89a']], '#6b3f2a', 0, 7.2, 18.35);
     for (let i = 0; i < 4; i++) K.box(1.6, 0.14, 4, [0xc8452f, 0x1f6f78, 0xe0a526, 0xf0ead8][i], 6.4 - 0, 3.5, -12 + i * 7.3, 0, false);
-    K.plaque('القيسارية', 'Al-Qissariya (covered market)', 9, 22);
+    K.plaque('القيسارية', 'Al-Qissariya · Gold Market', 9, 22);
   },
 
   rashid_arch(K) {

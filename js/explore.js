@@ -14,9 +14,42 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
   const marks = S.world.marks, mark = id => marks.find(m=>m.id===id);
   const pointers = new Map(), ray = new T.Raycaster();
   let mode='drive', yaw=0, pitch=0, height=2, orbit=0, zoom=62, flight, hover, stop=0, elapsed=0, lastTap, held=false;
-  const active = () => S.playing && !S.paused && $('#bigmap').hidden && !ui.modalOpen();
+  const active = () => S.playing && !S.paused && !book.open && $('#bigmap').hidden && !ui.modalOpen();
   const names = () => [tr('Drive','قيادة'),tr('Walk','مشي'),tr('Free Fly','طيران حر'),tr('Guided Tour','جولة بصحبة دليل')];
+  const book=$('#passport'), query=book.querySelector('input');
+  function openBook() {
+    for(const k in keys)keys[k]=false;
+    query.value='';
+    book.querySelector('h2').textContent=tr('Passport','جواز الرحلة')+' · '+S.found.size+' / '+marks.length;
+    query.placeholder=tr('Find a place in English or Arabic','ابحث بالعربية أو الإنجليزية');
+    query.ariaLabel=query.placeholder;
+    query.oninput();
+    book.showModal();
+    query.focus();
+  }
+  $('#book').onclick=openBook;
+  book.querySelector('button').onclick=()=>book.close();
+  const normalize=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/[\s\u064b-\u065f·'-]/g,'');
+  query.oninput=()=>{
+    const list=book.querySelector('.leaves');
+    list.replaceChildren();
+    for(const m of marks){
+      const p=places[m.id];
+      if(!normalize(p.name+p.ar.name).includes(normalize(query.value))) continue;
+      const b=document.createElement('button');
+      b.className='pbtn';
+      const seal=document.createElement('i');
+      seal.textContent=String(marks.indexOf(m)+1).padStart(2,'0');
+      if(S.found.has(m.id))seal.className='stamped';
+      b.append(seal,pick(p).name);
+      b.onclick=()=>{book.close();change('fly');go(m);};
+      list.append(b);
+    }
+    if(!list.children.length)list.textContent=tr('No matching places','لا توجد نتائج');
+  };
+  query.onkeydown=e=>{if(e.key==='Enter')book.querySelector('.leaves button')?.click();};
   function labels() {
+    $('#book').title=$('#book').ariaLabel=tr('Search passport · B','ابحث في جواز الرحلة · B');
     menu.replaceChildren(...names().map((n,i)=>new Option(n,modes[i])));
     menu.value=mode;
     menu.ariaLabel=tr('Travel mode','طريقة التنقّل');
@@ -83,6 +116,17 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
     panel.querySelector('h2').textContent=pick(p).name;
     panel.querySelector('small').textContent=lang==='ar'?p.name:p.ar.name;
     panel.querySelector('p').textContent=pick(p).fact;
+    const footer=panel.querySelector('footer');
+    if(p.story) {
+      const story=document.createElement('p');
+      story.className='story';story.textContent=pick(p).story;footer.before(story);
+    }
+    const source=document.createElement('a');
+    source.href=p.source;source.target='_blank';source.rel='noopener';
+    source.textContent=tr('Source','المصدر')+' · '+new URL(p.source).hostname.replace('www.','');
+    const note=document.createElement('small');
+    note.textContent=tr('Approximate model and location','المجسّم والموقع تقريبيّان');
+    footer.before(source,document.createElement('br'),note);
     const close=panel.querySelector('button');
     close.ariaLabel=tr('Close','إغلاق');
     close.onclick=()=>{if(mode==='tour') change('fly');panel.hidden=true;};
@@ -238,7 +282,8 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
   function key(e){
     if(e.ctrlKey||e.metaKey||!active())return false;
     const c=e.code;
-    if(/^Digit[1-4]$/.test(c))change(modes[+c.at(-1)-1]);
+    if(c==='KeyB')openBook();
+    else if(/^Digit[1-4]$/.test(c))change(modes[+c.at(-1)-1]);
     else if(c==='Enter'&&e.target===document.body)travel(innerWidth/2,innerHeight/2);
     else if(['Equal','Minus'].includes(c))zoom=clamp(zoom+(c==='Equal'?-4:4),24,94);
     else if(c==='Escape'&&!panel.hidden)panel.querySelector('button').click();
@@ -253,5 +298,5 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
     e.preventDefault();return true;
   }
   addEventListener('keyup',e=>{if(e.code==='KeyE')keys.rise=false;if(e.code==='KeyQ')keys.lower=false;});
-  return {change,labels,key,update,orbitCar,go,show, get mode(){return mode;},get zoom(){return zoom;},set zoom(v){zoom=v;}};
+  return {openBook,change,labels,key,update,orbitCar,go,show, get mode(){return mode;},get zoom(){return zoom;},set zoom(v){zoom=v;}};
 }

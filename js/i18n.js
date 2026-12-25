@@ -41,7 +41,7 @@ Object.assign(STR.ar, {
   modeRoam: 'تجوّل حر', modeRoamSub: 'قُد بلا هدف واكتشف المدينة بهدوء.',
   modeTaxi: 'وردية تاكسي', modeTaxiSub: 'أقِلّ الركاب إلى وجهاتهم واكسب الأجرة والبقشيش.',
   modeScenic: 'رحلات سياحية', modeScenicSub: 'ثلاث رحلات مرسومة: البحر، البلدة القديمة، الليل.',
-  modePlaces: 'أماكن مشهورة', modePlacesSub: 'معالم غزة المشهورة. انتقل إلى أي منها.',
+  modePlaces: 'جواز الرحلة', modePlacesSub: 'معالم غزة المشهورة. انتقل إلى أي منها.',
   scenicPick: 'اختر رحلة', placesPick: 'اختر مكانًا', placesProgress: (a, b) => `وجدتَ ${a} من ${b}`, foundMark: 'تمّ', goThere: 'اذهب إلى هناك',
   tagline: 'جولة في شوارع غزة', menuHint: 'اختر طريقة اللعب',
   // gearbox labels
@@ -98,7 +98,7 @@ Object.assign(STR.en, {
   modeRoam: 'Free roam', modeRoamSub: 'Drive with no goal and discover the city.',
   modeTaxi: 'Taxi shift', modeTaxiSub: 'Pick passengers up, get them there, earn fares and tips.',
   modeScenic: 'Scenic drives', modeScenicSub: 'Three planned routes: the sea, the old city, the night.',
-  modePlaces: 'Famous places', modePlacesSub: 'The famous landmarks of Gaza. Jump to any of them.',
+  modePlaces: 'Passport', modePlacesSub: 'The famous landmarks of Gaza. Jump to any of them.',
   scenicPick: 'Choose a drive', placesPick: 'Choose a place', placesProgress: (a, b) => `${a} of ${b} found`, foundMark: 'found', goThere: 'Drive there',
   tagline: 'a drive through Gaza', menuHint: 'Choose how to play',
   manual: 'manual', auto: 'automatic',

@@ -2,131 +2,155 @@
  "places": {
   "omari_mosque": {
    "name": "Great Omari Mosque",
-   "fact": "Gaza's largest and oldest mosque, in the old city. A temple, then a church, then a mosque, rebuilt many times. Its tall square minaret is Mamluk, and its walls mix Byzantine, Crusader and Mamluk arches. It was badly damaged in 2023.",
+   "fact": "A Byzantine church once stood on this site. In later centuries it became the principal congregational mosque of Gaza.",
    "ar": {
     "name": "المسجد العمري الكبير",
-    "fact": "أكبر مساجد غزة وأقدمها، في البلدة القديمة. كان معبدًا ثم كنيسة ثم مسجدًا وأُعيد بناؤه مرات. مئذنته المربعة العالية مملوكية، وعقوده تجمع البيزنطي والصليبي والمملوكي. تضرر كثيرًا عام ٢٠٢٣."
-   }
+    "fact": "قامت في هذا الموقع كنيسة بيزنطية، ثم صار في قرون لاحقة موضع الجامع الرئيسي لمدينة غزة.",
+    "story": "تتبّع ظلّ المئذنة نحو أزقّة السوق."
+   },
+   "source": "https://whc.unesco.org/en/tentativelists/6955/",
+   "story": "Follow the shadow of the minaret down to the market lanes."
   },
   "katib_mosque": {
    "name": "Katib Wilayah Mosque",
-   "fact": "One of the old city's mosques, a few steps from the Great Omari Mosque.",
+   "fact": "This mosque in the old Zaytun quarter has a rectangular prayer hall with an unusual entrance through the qibla wall.",
    "ar": {
     "name": "جامع كاتب ولاية",
-    "fact": "من مساجد البلدة القديمة، على بُعد خطوات من المسجد العمري الكبير."
-   }
+    "fact": "في حي الزيتون القديم مسجد له بيت صلاة مستطيل، ويمتاز بأن مدخله في جدار القبلة."
+   },
+   "source": "https://molg.pna.ps/uploads/files/GCCDP%20-%20Urban%20and%20Spatial%20Analysis%20Report%20-29June_8910fa035eb0471cb958962c1b4a813a.pdf#page=38"
   },
   "sayyid_hashim": {
    "name": "Sayyid Hashim Mosque",
-   "fact": "Tradition says Hashim, the Prophet's great-grandfather, is buried here. It is why Gaza is also called Ghazzat Hashim.",
+   "fact": "Four arcades surround the courtyard. Tradition locates the tomb of Hashim ibn Abd Manaf beside its western arcade.",
    "ar": {
     "name": "مسجد السيد هاشم",
-    "fact": "تقول الرواية إن هاشم جدّ النبي ﷺ مدفون هنا، ولهذا تُسمّى غزة أيضًا «غزة هاشم»."
-   }
+    "fact": "تحيط بالصحن أربعة أروقة. وتقول الرواية إن ضريح هاشم بن عبد مناف يقع بجوار الرواق الغربي."
+   },
+   "source": "https://www.alaqsa.edu.ps/en/newsdetail/1/312/Al-Sayed%E2%80%93Hashim_Mosque"
   },
   "gaza_port": {
    "name": "Gaza fishing port",
-   "fact": "A small harbour where families have fished for generations. Evenings, half the city comes to sit by the water.",
+   "fact": "Fishing supported families along the Gaza coast. The seasonal sardine catch was an important part of the local food supply.",
    "ar": {
     "name": "ميناء غزة",
-    "fact": "مرفأ صغير يصطاد منه الصيادون أبًا عن جد. في المساء تجلس نصف المدينة على الشاطئ."
-   }
+    "fact": "اعتاشت عائلات على ساحل غزة من الصيد، وكان موسم السردين يوفّر جزءًا مهمًا من غذاء السكان.",
+    "story": "راقب مقدّمات القوارب تعلو وتهبط. تخيّل طيّ الشباك بعد صباح في البحر."
+   },
+   "source": "https://www.ochaopt.org/content/restricted-livelihoods-gaza-fishermen",
+   "story": "Watch the bows rise and settle. Imagine the nets being folded after a morning at sea."
   },
   "fish_market": {
    "name": "Fish market",
-   "fact": "Where the morning catch is sold. Sardines are the everyday fish, and the best ones go early.",
+   "fact": "In 2015 Gaza’s fishers landed 617 tonnes of sardines between January and November. This market scene imagines the catch coming ashore.",
    "ar": {
     "name": "سوق السمك",
-    "fact": "حيث يُباع صيد الصباح. السردين سمك الأيام العادية، وأفضل الأنواع تنتهي باكرًا."
-   }
+    "fact": "بين كانون الثاني وتشرين الثاني عام ٢٠١٥ صاد صيادو غزة ٦١٧ طنًا من السردين. هذا المشهد يتخيّل وصول الصيد إلى السوق."
+   },
+   "source": "https://www.ochaopt.org/content/sardine-season-gaza-strip-ends-average-yield"
   },
   "garden_gate": {
-   "name": "Al-Azhar Park",
-   "fact": "One of the green corners of a very dense city, popular for evening walks.",
+   "name": "Neighbourhood garden",
+   "fact": "Gaza’s public gardens gave residents places to meet. This model represents a neighbourhood garden. Its original name and gate are unverified.",
    "ar": {
-    "name": "حديقة الأزهر",
-    "fact": "ركن أخضر في مدينة شديدة الازدحام، يقصده الناس للتنزه في المساء."
-   }
+    "name": "حديقة الحي",
+    "fact": "كانت حدائق غزة العامة ملتقى للأهالي. يصوّر النموذج حديقة حيّ، ولم نتحقق من اسمها الأصلي أو شكل بوابتها."
+   },
+   "source": "https://molg.pna.ps/uploads/files/GCCDP%20-%20Urban%20and%20Spatial%20Analysis%20Report%20-29June_8910fa035eb0471cb958962c1b4a813a.pdf#page=30"
   },
   "porphyrius": {
    "name": "Saint Porphyrius Church",
-   "fact": "One of the oldest churches in the world still in use, Greek Orthodox, built in the 12th century over the tomb of Saint Porphyrius, a bishop of Gaza. Christians and Muslims of Gaza have always lived side by side around it.",
+   "fact": "The Church of Saint Porphyrius is among Palestine’s oldest churches to remain in use. It forms part of the historic centre alongside the Great Omari Mosque.",
    "ar": {
     "name": "كنيسة القديس برفيريوس",
-    "fact": "من أقدم الكنائس العاملة في العالم، للروم الأرثوذكس، بُنيت في القرن الثاني عشر فوق ضريح القديس برفيريوس أسقف غزة. عاش حولها مسيحيو غزة ومسلموها جنبًا إلى جنب."
-   }
+    "fact": "تُعدّ كنيسة القديس برفيريوس من أقدم الكنائس التي استمرّت فيها الصلاة في فلسطين، وهي جزء من قلب غزة التاريخي مع الجامع العمري الكبير."
+   },
+   "source": "https://whc.unesco.org/en/tentativelists/6955/"
   },
   "holy_family": {
    "name": "Holy Family Church",
-   "fact": "Gaza's Latin Catholic parish, with a school beside it. Its bells ring on feast days for a small and much-loved community.",
+   "fact": "The Latin parish brings worship and education together. The Latin Patriarchate built Holy Family School in Gaza in 1974.",
    "ar": {
     "name": "كنيسة العائلة المقدسة",
-    "fact": "رعية اللاتين الكاثوليك في غزة، وبجانبها مدرسة. تقرع أجراسها في الأعياد لجماعة صغيرة محبوبة."
-   }
+    "fact": "تجمع رعية اللاتين بين العبادة والتعليم. بنت البطريركية اللاتينية مدرسة العائلة المقدسة في غزة عام ١٩٧٤."
+   },
+   "source": "https://www.lpj.org/en/the-patriarchate/diocese/parishes/palestine/gaza-parish-holy-family-church"
   },
   "qasr_basha": {
    "name": "Qasr al-Basha (Pasha's Palace)",
-   "fact": "A Mamluk palace in the Daraj quarter, also called Napoleon's Fortress because he stayed here in 1799. It is now the Gaza museum.",
+   "fact": "Also known as Radwan’s Castle, this two-storey palace served as a police station during the British Mandate and later became a museum.",
    "ar": {
     "name": "قصر الباشا",
-    "fact": "قصر مملوكي في حي الدرج، ويُسمّى أيضًا قلعة نابليون لأنه أقام فيه عام ١٧٩٩. صار اليوم متحف غزة."
-   }
+    "fact": "عُرف هذا القصر ذو الطابقين أيضًا بقلعة رضوان. استُخدم مركزًا للشرطة في عهد الانتداب البريطاني ثم تحوّل إلى متحف."
+   },
+   "source": "https://molg.pna.ps/uploads/files/GCCDP%20-%20Urban%20and%20Spatial%20Analysis%20Report%20-29June_8910fa035eb0471cb958962c1b4a813a.pdf#page=37"
   },
   "palestine_square": {
    "name": "Palestine Square",
-   "fact": "The busy heart of modern Gaza City: a round fountain, palms, and a tall pylon. Everyone arranges to meet here.",
+   "fact": "Known as Al-Saha, this junction near the old city served as a taxi hub surrounded by small shops and a fruit market.",
    "ar": {
     "name": "ميدان فلسطين",
-    "fact": "قلب غزة الحديثة النابض: نافورة مستديرة ونخيل وبرج عالٍ. هنا يتواعد الجميع."
-   }
+    "fact": "عُرف الميدان باسم الساحة. وكان هذا التقاطع قرب البلدة القديمة محطة لسيارات الأجرة تحيط بها الدكاكين وسوق الفاكهة.",
+    "story": "تخيّل أن تنادي باسم حيّك وتنتظر جواب سائق يتّجه إليه."
+   },
+   "source": "https://molg.pna.ps/uploads/files/GCCDP%20-%20Urban%20and%20Spatial%20Analysis%20Report%20-29June_8910fa035eb0471cb958962c1b4a813a.pdf#page=33",
+   "story": "Imagine calling out a neighbourhood name and listening for a driver going your way."
   },
   "unknown_soldier": {
    "name": "Unknown Soldier Memorial",
-   "fact": "A tall stone memorial to the unknown soldiers, with flames at its corners. Families walk around it on Fridays.",
+   "fact": "Omar Mukhtar Street divides here, shaping a triangular public garden where residents met in their spare time.",
    "ar": {
     "name": "نصب الجندي المجهول",
-    "fact": "نصب حجري عالٍ للجندي المجهول، تتوهج مشاعل عند زواياه. تتمشى العائلات حوله أيام الجمعة."
-   }
+    "fact": "يتفرّع شارع عمر المختار هنا، فتتشكّل حديقة عامة مثلّثة كان الأهالي يلتقون فيها في أوقات الفراغ."
+   },
+   "source": "https://molg.pna.ps/uploads/files/GCCDP%20-%20Urban%20and%20Spatial%20Analysis%20Report%20-29June_8910fa035eb0471cb958962c1b4a813a.pdf#page=41"
   },
   "hammam_samra": {
    "name": "Hammam al-Samra",
-   "fact": "An Ottoman bathhouse with small domes pierced by star-shaped light holes, one of the last old hammams still standing.",
+   "fact": "An inscription records a restoration in the Mamluk period. This was the last of five traditional bathhouses in the city.",
    "ar": {
     "name": "حمّام السمرة",
-    "fact": "حمّام عثماني بقباب صغيرة تتخللها ثقوب ضوء نجمية، من آخر الحمّامات القديمة الباقية."
-   }
+    "fact": "يوثّق نقش ترميم الحمّام في العصر المملوكي. وكان آخر ما بقي من خمسة حمّامات تقليدية في المدينة."
+   },
+   "source": "https://molg.pna.ps/uploads/files/GCCDP%20-%20Urban%20and%20Spatial%20Analysis%20Report%20-29June_8910fa035eb0471cb958962c1b4a813a.pdf#page=37"
   },
   "souq_zawiya": {
-   "name": "Souq al-Zawiya (Gold Market)",
-   "fact": "The old city's gold and jewellery lane. Brides have come here for their gold for generations.",
+   "name": "Souq al-Zawiya",
+   "fact": "Al-Zawiya was one of the busy markets woven between places of worship and courtyard houses in the historic centre.",
    "ar": {
-    "name": "سوق الزاوية (سوق الذهب)",
-    "fact": "زقاق الذهب والمجوهرات في البلدة القديمة. تأتي العرائس إليه لشراء الذهب جيلًا بعد جيل."
-   }
+    "name": "سوق الزاوية",
+    "fact": "كان سوق الزاوية من أسواق القلب التاريخي النابضة بالحياة بين دور العبادة والبيوت ذات الأفنية."
+   },
+   "source": "https://whc.unesco.org/en/tentativelists/6955/"
   },
   "qissariya": {
-   "name": "Al-Qissariya Market",
-   "fact": "A vaulted Ottoman covered market in the old city, cool and shady, selling cloth, spices and sweets.",
+   "name": "Al-Qissariya · Gold Market",
+   "fact": "A narrow passage in the Daraj quarter became known as the Gold Market for its jewellery trade.",
    "ar": {
-    "name": "القيسارية",
-    "fact": "سوق عثماني مسقوف بالأقبية في البلدة القديمة، ظليل وبارد، يبيع الأقمشة والتوابل والحلويات."
-   }
+    "name": "القيسارية · سوق الذهب",
+    "fact": "اشتهر هذا الممر الضيّق في حي الدرج بتجارة الحليّ، فعُرف بسوق الذهب.",
+    "story": "تخيّل انتقالك من ضوء الشمس الساطع إلى ظلّ الأقبية."
+   },
+   "source": "https://www.alaqsa.edu.ps/en/newsdetail/1/315/Souk_Aldahab",
+   "story": "Imagine stepping from bright sunlight into the shade of the vaults."
   },
   "rashid_arch": {
    "name": "Gaza seafront (Al-Rashid road)",
-   "fact": "The coast road with its colourful arches and big letters spelling Gaza, the favourite spot for photos beside the sea.",
+   "fact": "Al-Rashid Street follows the Mediterranean coast of the Gaza Strip. The arches here are an artistic interpretation.",
    "ar": {
     "name": "كورنيش غزة (شارع الرشيد)",
-    "fact": "طريق الساحل بأقواسه الملونة وحروف «غزة» الكبيرة، المكان المفضل للصور بجانب البحر."
-   }
+    "fact": "يمتد شارع الرشيد على طول ساحل البحر المتوسط في قطاع غزة. الأقواس هنا تصوّر فنّي."
+   },
+   "source": "https://en.wikipedia.org/wiki/Al-Rashid_Street%2C_Gaza_Strip"
   },
   "fishing_pier": {
-   "name": "Old fishermen pier",
-   "fact": "A long timber pier where fishermen cast lines at dawn, its broken end half sunk in the sea.",
+   "name": "Fishing pier",
+   "fact": "This imagined timber pier recalls the livelihoods of Gaza’s coastal fishing families. It does not identify a documented historic structure.",
    "ar": {
-    "name": "رصيف الصيادين القديم",
-    "fact": "رصيف خشبي طويل يرمي منه الصيادون صنانيرهم عند الفجر، ونهايته المتكسرة نصف غارقة في البحر."
-   }
+    "name": "رصيف الصيادين",
+    "fact": "يستحضر هذا الرصيف الخشبي المتخيّل حياة عائلات الصيادين على ساحل غزة. لا يمثّل منشأة تاريخية موثّقة."
+   },
+   "source": "https://www.ochaopt.org/content/restricted-livelihoods-gaza-fishermen"
   }
  },
  "routes": [

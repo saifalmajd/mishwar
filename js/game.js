@@ -181,7 +181,7 @@ function updateLamps(dt) {
 const graph = makeGraph(world.roads);
 S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: new Set(JSON.parse(localStorage.getItem('mishwar.gaza') || '[]')), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0 };
 const ui = initUI({
-  S: () => S, PLACES, begin, travel(mode) { begin('roam'); travel.change(mode); if(mode==='fly')travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
+  S: () => S, PLACES, begin, passport(){begin('roam');travel.openBook();}, travel(mode) { begin('roam'); travel.change(mode); if(mode==='fly')travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l),
 });
 const vehMod = await import('./vehicles.js').catch(() => null);
@@ -535,8 +535,11 @@ $('#skip').onclick=()=>{intro=1; $('#skip').hidden=true;};
 
 const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake' };
 addEventListener('keydown', (e) => {
+  if ($('#passport').open || e.target.matches('input,select'))return;
   if (!S.playing && e.code==='Escape') $('#skip').click();
-  if (!S.playing || ui.modalOpen() || travel.key(e)) return;
+  if (!S.playing || ui.modalOpen()) return;
+  if(!$('#bigmap').hidden){if(['Escape','KeyM'].includes(e.code))actions.map();return;}
+  if(travel.key(e))return;
   if (S.paused) { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); actions.resume(); } return; }
   const k = KEYMAP[e.code];
   if (k) { keys[k] = true; e.preventDefault(); return; }
@@ -766,6 +769,8 @@ const isCoarse = () => matchMedia('(pointer:coarse)').matches;
 function cardMore() {
   const c = $('#card');
   if (c.hidden || !cardFact) return;
+  const place=world.marks.find(m=>pick(PLACES.places[m.id]).fact===cardFact);
+  if(place){c.hidden=true;travel.show(place);return;}
   const [title, label] = [c.querySelector('b').textContent, c.querySelector('u').textContent];
   c.replaceChildren(...[['u', label], ['b', title], ['p', cardFact]].map(([tag, v]) => Object.assign(document.createElement(tag), { textContent: v })));
   c.className = 'full';
@@ -944,7 +949,7 @@ function bigMap() {
 $('#big').onclick = (e) => {
   const cv = $('#big'), box = cv.getBoundingClientRect();
   const x = ((e.clientX - box.left) / box.width) * cv.width - S.map.ox, z = ((e.clientY - box.top) / box.height) * cv.height - S.map.oz;
-  const m = S.world.marks.find((m) => Math.hypot(m.x - x, m.z - z) < cv.width / 30);
+  const m = [...world.marks].sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).find(m=>Math.hypot(m.x-x,m.z-z)<cv.width/52);
   if(travel.mode!=='drive'){
     $('#bigmap').hidden=true;
     if(m){travel.change('fly');travel.go(m);}
@@ -1059,7 +1064,7 @@ function goToPlace(id) {
   else { const n = m && nearestNode(m.x, m.z, (_, d) => d > m.reach + 15); if (n) placeOn(n, m.x, m.z); }
   if (c) startReveal(c);
   snapCamera(); S.camPos.copy(camera.position);
-  if (m) { const p = pick(PLACES.places[id]); card(p.name, t('placeOf', digits(S.found.size), digits(S.world.marks.length)), null, 3200, p.fact); }
+  if(m){travel.change('fly');travel.go(m);}
 }
 function applyLang(l) {
   setLang(l);
@@ -1132,11 +1137,11 @@ function tick(now) {
   requestAnimationFrame(tick);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
-  if (!$('#bigmap').hidden) return;
+  if (!$('#bigmap').hidden || $('#passport').open) return;
   let fwd = 0;
   if (S.paused) { /* frozen: keep drawing the last frame */ } else if (S.playing) {
     const driving=travel.mode==='drive';
-    if(driving) fwd=driveStep(dt);
+    if(driving) {S.lamp.intensity=lampsNight>.5?90:0;fwd=driveStep(dt);}
     else {
       travel.update(dt);
       S.car.group.visible=false;

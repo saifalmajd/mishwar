@@ -358,7 +358,7 @@ export function initUI(ctx) {
     card('scenic',name('Guided Tour','جولة بصحبة دليل'),name('From the port to the old town','من الميناء إلى البلدة القديمة'),()=>ctx.travel('tour'));
     card('job', t('modeTaxi'), t('modeTaxiSub'), () => ctx.begin('taxi'));
     card('scenic', t('modeScenic'), t('modeScenicSub'), () => openPicker('scenic'));
-    card('places', t('modePlaces'), t('modePlacesSub'), () => openPicker('places'), [t('tutStep', digits(found), digits(total)), t('placesProgress', digits(found), digits(total))]);
+    card('places', t('modePlaces'), t('modePlacesSub'), () => ctx.passport(), [t('tutStep', digits(found), digits(total)), t('placesProgress', digits(found), digits(total))]);
     $('#langBtn').textContent = t('lang');
   }
   const picker = mkModal('picker', 'scrim');

@@ -350,3 +350,14 @@ body:not([data-travel=drive]) :is(#speedo,#goal,#keybar,#card,#jobBtn,#cruiseBtn
 body[data-travel=tour] #touch{display:none}
 body[data-travel=fly] #touch button.sm[data-key]{display:block}
 @media(max-width:760px){#travel{max-width:120px;font-size:14px}#travelHint{display:none}#journal{top:72px;max-height:45dvh}#skip{bottom:10px}#menu .side{width:100%;margin-top:auto;height:auto;max-height:78dvh}#menu{align-items:flex-end}.mode small{display:none}.mode{min-height:44px}.menubar{margin-top:6px}.credit{padding-top:8px}#skip{top:8px;bottom:auto}}
+#passport{margin:auto;background:var(--hud2);color:white;width:min(470px,94vw);padding:22px;border:none;border-radius:20px;animation:arrive .2s ease-out}
+#passport::backdrop{background:#09182080}
+#passport input{width:100%;margin-block:18px;border:1px solid #53656c;padding:13px;border-radius:9px;font:inherit;color:white;background:var(--s2);user-select:text}
+.leaves{max-height:54dvh;overflow:auto;touch-action:pan-y}
+.leaves i{display:grid;place-items:center;min-width:38px;height:38px;border:1px dashed #77888a;border-radius:50%;font:15px Georgia;color:#b1bbbf}
+.leaves .stamped{border:3px double var(--accent);color:var(--accent);transform:rotate(-15deg);background:#d3983922}
+#journal .story{color:#d9e3cb;font-style:italic}
+#journal a{font-size:14px}
+#journal footer{margin-top:10px;font-size:13px}
+#journal:not([hidden])~#card{display:none}
+@media(max-width:560px){#travel{width:96px}#bar .grp{gap:0}#bar .ib{width:38px}}
