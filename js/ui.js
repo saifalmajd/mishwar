@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isTouch = () => matchMedia('(pointer:coarse)').matches;
-export const MAX_STRIKES = 3;
+
 
 /* ---------------------------------------------------------------- settings store */
 const SKEY = 'mishwar.settings.v1';
@@ -17,7 +17,7 @@ export const GFX = [
   { shadows: true, ao: true, shadowMap: 4096, pr: 2.5 },
 ];
 export const DEFAULTS = {
-  gfx: isTouch() ? 0 : 2, shadows: true, ao: !isTouch(),
+  gfx: isTouch() ? 0 : 1, shadows: true, ao: false,
   master: 1, engine: 1, fx: 1, music: 0.8,
   gearbox: isTouch() ? 'auto' : 'manual', steer: 1, shake: true, keysHint: true,
   units: 'kmh', minimap: true, speedo: 'dial',
@@ -151,40 +151,12 @@ export function initUI(ctx) {
   }
   let still = 0, played = 0;
 
-  /* ----- violations: shown only once there is one ----- */
-  const strikesEl = $('#strikes');
-  function setStrikes(n) {
-    strikesEl.replaceChildren();
-    strikesEl.hidden = !n;
-    if (!n) return;
-    strikesEl.append(el('span', null, t('strikes')), el('b', null, t('tutStep', digits(n), digits(MAX_STRIKES))));
-  }
-  function strike(n) {
-    setStrikes(n);
-    if (n === 1) showBanner(t('warnPeds'), t('warnPedsSub', digits(n), digits(MAX_STRIKES)));
-    else if (n < MAX_STRIKES) showBanner(t('warnPeds2'), t('warnLast', digits(n), digits(MAX_STRIKES)), 5200);
-  }
-
   /* ----- modal plumbing ----- */
   const modals = [];
   const modalOpen = () => modals.some((m) => !m.hidden);
   function mkModal(id, cls) { const m = el('div', 'modal ' + (cls || '')); m.id = id; m.hidden = true; root.append(m); modals.push(m); return m; }
   function show(m, focusSel) { m.hidden = false; requestAnimationFrame(() => { m.classList.add('open'); $(focusSel || 'button', m)?.focus({ preventScroll: true }); }); }
   function hide(m) { m.classList.remove('open'); m.hidden = true; }
-
-  /* ----- removed from the game ----- */
-  const removed = mkModal('removed', 'solid');
-  function showRemoved(n) {
-    banner.hidden = true;
-    const p = el('div', 'panel rm-panel');
-    const row = el('div', 'rm-btns');
-    const b1 = el('button', 'btn pri', t('removedMenu')); b1.onclick = () => { hide(removed); ctx.actions.menu(); };
-    const b2 = el('button', 'btn', t('removedAgain')); b2.onclick = () => { hide(removed); ctx.restart(); };
-    row.append(b1, b2);
-    p.append(el('h2', null, t('removedTitle')), el('p', 'rm-msg', t('removedMsg')), el('p', 'rm-sub', t('removedSub', digits(n))), row);
-    removed.replaceChildren(p);
-    show(removed, '.btn');
-  }
 
   /* ----- pause ----- */
   const pause = mkModal('pause', 'scrim');
@@ -417,21 +389,21 @@ export function initUI(ctx) {
   addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') return;
     for (const m of [welcome, picker, sheet]) if (!m.hidden) { e.stopImmediatePropagation(); e.preventDefault(); if (m === welcome) { hide(welcome); markOnboarded(); } else hide(m); return; }
-    if (!removed.hidden) { e.stopImmediatePropagation(); e.preventDefault(); }
+
   }, true);
 
   // keep strings in step with the language
   function refresh() {
     paintIcons();
     buildMenu();
-    setStrikes(S()?.strikes || 0);
+
     if (!sheet.hidden) buildSettings();
     if (!pause.hidden) buildPause();
     if (!welcome.hidden) showWelcome();
     if (!picker.hidden) hide(picker);
     if (tu.on) drawTutor();
   }
-  setStrikes(0);
 
-  return { toast, hint, banner: showBanner, tick, notify, strike, setStrikes, showRemoved, hideRemoved: () => hide(removed), showPause, hidePause, openSettings, closeSettings, startTutorial, runTutorial, endTutorial, showWelcome, maybeOnboard, buildMenu, refresh, modalOpen, isTutorial: () => tu.on, hide };
+
+  return { toast, hint, banner: showBanner, tick, notify, showPause, hidePause, openSettings, closeSettings, startTutorial, runTutorial, endTutorial, showWelcome, maybeOnboard, buildMenu, refresh, modalOpen, isTutorial: () => tu.on, hide };
 }

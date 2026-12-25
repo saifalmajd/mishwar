@@ -1,6 +1,5 @@
 // Pedestrians for the Gaza City driving game.
-// makePeople(THREE, scene, graph, opts) -> { update(dt, px, pz, speed, night, vx, vz), bump(x,z,vx,vz,r) -> bool,
-//   collide(x, z, radius, vx, vz, speed) -> number struck, setDensity(n), setTrafficProbe(fn), count, dispose(), meshes }
+
 // ~22 InstancedMesh (flat colours + vertex-colour details, smooth-shaded, no gradients, no textures).
 // Each person is a small articulated rig (hips, knees, shoulders, elbows, neck) so the walk cycle is a real gait.
 
@@ -424,9 +423,6 @@ export function makePeople(THREE, scene, graph, opts = {}) {
     d -= TWO_PI * Math.floor((d + Math.PI) / TWO_PI);
     return cur + d * k;
   }
-  const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
-  const FALL = 0.5, LIE = 3.4, UP = 0.9;
-
   // ---------------------------------------------------------------- per-frame update
   function update(dt, plx, plz, plSpeed, night, vx = 0, vz = 0) {
     viewX = vx; viewZ = vz;
@@ -534,17 +530,8 @@ export function makePeople(THREE, scene, graph, opts = {}) {
       }
 
       // ---- visual motion
-      let moved = 0, kt = 0;
-      if (p.state === 2) {
-        p.kt += dt; kt = p.kt;
-        p.px += p.kvx * dt; p.pz += p.kvz * dt;
-        const dec = Math.exp(-2.8 * dt);
-        p.kvx *= dec; p.kvz *= dec;
-        if (p.kt > FALL + LIE + UP) {
-          p.state = p.vendor ? 1 : (p.cross > 0 ? 4 : 0); p.rate = 0.7; p.amp = 0; p.kt = 0; p.gest = 0;
-          if (!isF && !p.vendor) { p.nextStop = rnd(8, 30); }
-        }
-      } else {
+      let moved = 0;
+      {
         if (p.rate < 6) p.rate = Math.min(6, p.rate + dt * 2.5);
         const k = 1 - Math.exp(-p.rate * dt);
         const ox = p.px, oz = p.pz;
@@ -570,17 +557,7 @@ export function makePeople(THREE, scene, graph, opts = {}) {
       const sY = p.sy, sW = p.sw, tt = clockT + i * 1.7;
       let lean = p.stoop + 0.035 * p.amp, yoff = 0, twist = 0, sway = 0, look = 0, pitch = 0;
       let t1L, t2L, t1R, t2R, a1L, a2L, a1R, a2R;
-      if (p.state === 2) {
-        const m = kt < FALL ? sm(kt / FALL) : kt < FALL + LIE ? 1 : 1 - sm((kt - FALL - LIE) / UP);
-        const fl = kt < 1.3 ? 1 - kt / 1.3 : 0;
-        lean = -1.5 * m;
-        yoff = 0.115 * m * sY + (kt < 0.35 ? 0.22 * Math.sin((kt / 0.35) * Math.PI) * sY : 0);
-        a1L = 1.7 * fl * (1 + 0.3 * Math.sin(kt * 15)) + 0.5 * m; a2L = a1L + 0.4;
-        a1R = 1.5 * fl * (1 + 0.3 * Math.sin(kt * 14 + 2)) - 0.2 * m; a2R = a1R + 0.3;
-        t1L = 0.45 * fl * Math.sin(kt * 13) + 0.15 * m; t1R = -0.35 * fl * Math.sin(kt * 12 + 1) - 0.1 * m;
-        t2L = t1L - 0.2 * m; t2R = t1R - 0.7 * m;
-        look = 0.5 * m * Math.sin(kt * 3);
-      } else {
+      {
         const s = Math.sin(p.phase), c = Math.cos(p.phase), amp = p.amp;
         const A = p.legA * amp, Aa = p.armA * amp;
         t1L = A * s; t1R = -A * s;
@@ -685,44 +662,13 @@ export function makePeople(THREE, scene, graph, opts = {}) {
   let clockT = 0;
 
   // ---------------------------------------------------------------- car interaction
-  function strike(p, nx, nz, speed) {
-    const sp = Math.min(2.5 + speed * 0.45, 9);
-    p.state = 2; p.kt = 0; p.kvx = nx * sp; p.kvz = nz * sp;
-    p.yaw = Math.atan2(-nx, -nz); // faces the car, falls backwards away from it
+  function ahead(x,z,fx,fz,range) {
+    return people.some(p => {
+      if (p.hidden) return false;
+      const dx=p.px-x, dz=p.pz-z, d=dx*fx+dz*fz;
+      return d>0 && d<range+0.6 && Math.abs(dx*fz-dz*fx)<1.55;
+    });
   }
-  // cx,cz: centre of the car's front; returns how many people were knocked down this call
-  function collide(cx, cz, radius, vx, vz, speed) {
-    if (speed === undefined) speed = Math.hypot(vx, vz);
-    if (speed < 1.6) return 0;
-    const ux = vx / (Math.hypot(vx, vz) || 1), uz = vz / (Math.hypot(vx, vz) || 1);
-    const hitR = radius + 0.35, hitR2 = hitR * hitR;
-    let n = 0;
-    for (let i = 0; i < CAP; i++) {
-      const p = people[i];
-      if (p.hidden || p.state === 2) continue;
-      const rx = p.px - cx, rz = p.pz - cz;
-      const d2 = rx * rx + rz * rz;
-      if (d2 > 144) continue;
-      if (d2 < hitR2) {
-        const d = Math.sqrt(d2) || 0.01;
-        let nx = rx / d, nz = rz / d;
-        nx = nx * 0.6 + ux * 0.4; nz = nz * 0.6 + uz * 0.4;
-        const nl = Math.sqrt(nx * nx + nz * nz) || 1; nx /= nl; nz /= nl;
-        strike(p, nx, nz, speed);
-        n++;
-        continue;
-      }
-      if (speed > 8 && p.leader < 0 && !p.vendor) {
-        const along = rx * ux + rz * uz;
-        if (along > 0) {
-          const lat = Math.abs(rx * uz - rz * ux);
-          if (lat < 3.5) p.dodge = 1.2;
-        }
-      }
-    }
-    return n;
-  }
-  const bump = (cx, cz, vx, vz, radius) => collide(cx, cz, radius, vx, vz, Math.hypot(vx, vz)) > 0;
 
   function setDensity(n) {
     // n <= 4: a multiplier of the default 130 people (the settings slider); otherwise an absolute head count
@@ -756,7 +702,7 @@ export function makePeople(THREE, scene, graph, opts = {}) {
   }
 
   return {
-    update, bump, collide, setDensity, setTrafficProbe, stats, dispose,
+    update, ahead, setDensity, setTrafficProbe, stats, dispose,
     // position [x, z, yaw] of the first person in a state ('waiting' | 'crossing' | 'down' | 'vendor' | 'elder' | 'child'), or null
     find(what) {
       for (const p of people) {

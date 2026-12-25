@@ -18,7 +18,7 @@ export const EXTRA_MARKS = {
 };
 const EXTRA_TURN = { fishing_pier: 0.52, rashid_arch: 0 };
 
-function augmentData(d) {
+export function augmentData(d) {
   d.marks = d.marks || {};
   d.turn = d.turn || {};
   for (const [id, p] of Object.entries(EXTRA_MARKS)) {
@@ -41,16 +41,6 @@ function augmentData(d) {
   }
   return d;
 }
-// landmarks.js is evaluated before game.js fetches the data, so we can add the marks without touching game.js
-if (typeof window !== 'undefined' && window.fetch && !window.__mishwarMarks) {
-  window.__mishwarMarks = true;
-  const f0 = window.fetch.bind(window);
-  window.fetch = (u, ...a) =>
-    /gaza\.json(\?|$)/.test(String((u && u.url) || u))
-      ? f0(u, ...a).then((r) => r.json()).then((d) => { augmentData(d); return { ok: true, status: 200, json: async () => d }; })
-      : f0(u, ...a);
-}
-
 /* ---------- textures (flat fills and speckle only) ---------- */
 let STONE = null;
 const TILE = 2.4; // metres covered by one texture tile

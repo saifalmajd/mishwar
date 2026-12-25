@@ -1,3 +1,4 @@
+import { augmentData } from './landmarks.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -8,7 +9,7 @@ import { makeCar } from './car.js';
 import { GameAudio } from './audio.js';
 import { makeSky } from './sky.js';
 import { t, pick, digits, lang, setLang } from './i18n.js';
-import { settings, initUI, icon, MAX_STRIKES, GFX } from './ui.js';
+import { settings, initUI, icon, GFX } from './ui.js';
 const peopleMod = await import('./people.js').catch((e) => { console.warn('people', e); return null; });
 
 const $ = (s) => document.querySelector(s);
@@ -82,14 +83,22 @@ function makeEnvs() {
 
 /* ---------- boot ---------- */
 $('#loading').hidden = false;
-const data = await (await fetch('data/gaza.json')).json();
+async function progress(n) {
+  $('#loading progress').value = n;
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+await progress(10);
+const data = augmentData(await (await fetch('data/gaza.json')).json());
+await progress(20);
 await new Promise((r) => setTimeout(r, 30));
 const scene = new THREE.Scene();
-const world = await buildWorld(data);
+const world = await buildWorld(data, { progress });
+await progress(80);
 scene.add(world.group);
 const [lat0, lon0] = data.geo, kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
 const geo = ([la, lo]) => [(lo - lon0) * kx, -(la - lat0) * 111320];
 const envs = makeEnvs();
+await progress(90);
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x7a6a50, 0.5);
 const sun = new THREE.DirectionalLight(0xffffff, 3);
 sun.castShadow = cfg.shadows;
@@ -169,7 +178,7 @@ function updateLamps(dt) {
 }
 
 const graph = makeGraph(world.roads);
-S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: new Set(JSON.parse(localStorage.getItem('mishwar.gaza') || '[]')), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, strikes: 0, strikeCd: 0, mode: 'roam', playedT: 0 };
+S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: new Set(JSON.parse(localStorage.getItem('mishwar.gaza') || '[]')), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0 };
 const ui = initUI({
   S: () => S, PLACES, begin, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l),
@@ -178,12 +187,13 @@ const vehMod = await import('./vehicles.js').catch(() => null);
 spawnNearStart();
 spawnTraffic();
 if (peopleMod) { try { S.people = peopleMod.makePeople(THREE, scene, graph, { count: Math.max(8, Math.round(130 * cfg.peds)) }); } catch (e) { console.warn('people', e); } }
-S.people?.setTrafficProbe?.((x, z) => S.traffic.some((t) => !t.parked && !t.off && !t.dead && Math.hypot(t.g.position.x - x, t.g.position.z - z) < 22));
+S.people?.setTrafficProbe?.((x, z) => S.traffic.some((t) => !t.parked && !t.off && Math.hypot(t.g.position.x - x, t.g.position.z - z) < 22));
 setTime(1);
 applyAllSettings();
 S.map = drawMap(data);
 audio.setStation('gaza');
 applyLang(lang);
+await progress(100);
 $('#loading').hidden = true;
 $('#menu').hidden = false;
 ui.maybeOnboard();
@@ -465,20 +475,12 @@ function respawn(t, anywhere) {
   const a = pool[(Math.random() * pool.length) | 0] || S.graph[(Math.random() * S.graph.length) | 0];
   const e = a.out[(Math.random() * a.out.length) | 0];
   Object.assign(t, { a, b: e.to, w: e.w, t: Math.random() * 0.7, speed: 0 });
-  t.dead = false;
-  t.knock = null;
   if (t.parked) t.park = (Math.random() < 0.5 ? 1 : -1);
 }
 function moveTraffic(dt) {
   for (const t of S.traffic) {
     if (t.off) continue;
     let p = lanePoint(t.a, t.b, t.t, t.w);
-    if (t.dead) {
-      slideKnocked(t, dt);
-      if (Math.hypot(t.g.position.x - S.x, t.g.position.z - S.z) > 380) { t.dead = false; t.knock = null; respawn(t); }
-      carHit(t, dt);
-      continue;
-    }
     if (t.parked) {
       // parked at the kerb, centre line shifted to the side
       const cx = t.a.x + (t.b.x - t.a.x) * t.t, cz = t.a.z + (t.b.z - t.a.z) * t.t, off = (t.w / 2 - 1.15) * t.park;
@@ -488,7 +490,7 @@ function moveTraffic(dt) {
     } else {
       const fx = Math.sin(p.h), fz = Math.cos(p.h);
       const blocked = (x, z) => { const dx = x - p.x, dz = z - p.z, ahead = dx * fx + dz * fz; return ahead > 0 && ahead < 10 && Math.abs(dx * fz - dz * fx) < 2.2; };
-      const stop = blocked(S.x, S.z) || S.traffic.some((o) => o !== t && !o.off && (!o.parked || o.dead) && blocked(o.g.position.x, o.g.position.z) && (o.dead || Math.cos(o.g.rotation.y - p.h) > 0.3));
+      const stop = S.people?.ahead(p.x, p.z, fx, fz, 10) || blocked(S.x, S.z) || S.traffic.some((o) => o !== t && !o.off && !o.parked && blocked(o.g.position.x, o.g.position.z) && (Math.cos(o.g.rotation.y - p.h) > 0.3));
       t.speed += Math.max(-14 * dt, Math.min(3 * dt, (stop ? 0 : t.top) - t.speed));
       t.g.userData.setBrake?.(stop || t.speed > t.top + 0.5);
       t.t += (t.speed * dt) / p.L;
@@ -499,115 +501,19 @@ function moveTraffic(dt) {
       t.g.rotation.y += turn * Math.min(1, dt * 8);
       if (Math.hypot(p.x - S.x, p.z - S.z) > 380) respawn(t);
     }
-    carHit(t, dt);
   }
 }
 
-// a car you hit is shoved away, spins a bit, slides to a stop and stays there until you are far away.
-// it never stops you dead: you lose some speed and carry on.
-function carHit(tr, dt) {
-  const h = tr.g.rotation.y, fx = Math.sin(h), fz = Math.cos(h), q = tr.g.position;
-  let best = null, bd = 9;
-  for (const o of [1.15, -1.15]) {
-    const sx = q.x + fx * o, sz = q.z + fz * o, d = Math.hypot(S.x - sx, S.z - sz);
-    if (d < bd) { bd = d; best = [sx, sz, o]; }
-  }
-  const R = 2.05;
-  if (bd >= R || !best) return;
-  const nx = (S.x - best[0]) / (bd || 1), nz = (S.z - best[1]) / (bd || 1);
-  const tvx = tr.knock ? tr.knock.vx : tr.dead || tr.parked ? 0 : Math.sin(tr.g.rotation.y) * tr.speed, tvz = tr.knock ? tr.knock.vz : tr.dead || tr.parked ? 0 : Math.cos(tr.g.rotation.y) * tr.speed;
-  const rel = (S.v.x - tvx) * nx + (S.v.z - tvz) * nz; // negative: closing in
-  const over = R - bd;
-  S.x += nx * over * 0.4; S.z += nz * over * 0.4;
-  q.x -= nx * over * 0.6; q.z -= nz * over * 0.6;
-  if (rel < -0.4) {
-    const j = -rel * 1.25;
-    S.v.x += nx * j * 0.42; S.v.z += nz * j * 0.42;
-    const k = tr.knock || (tr.knock = { vx: tvx, vz: tvz, w: 0, rest: 0 });
-    k.vx -= nx * j * 0.58; k.vz -= nz * j * 0.58;
-    const arm = best[2] * (nx * fz - nz * fx); // which end got hit
-    k.w = clampN(k.w + arm * j * 0.22, -3.2, 3.2);
-    k.rest = 0;
-    tr.dead = true;
-    tr.speed = 0;
-    if (-rel > 2.5) { audio.bump(Math.min(1, -rel / 22)); if (-rel > 7) smoke(q.x, q.z, 0.5); }
-  }
-}
-function slideKnocked(t, dt) {
-  const k = t.knock;
-  if (!k) return;
-  t.g.position.x += k.vx * dt; t.g.position.z += k.vz * dt;
-  t.g.rotation.y += k.w * dt;
-  const f = Math.exp(-1.7 * dt);
-  k.vx *= f; k.vz *= f; k.w *= Math.exp(-2.6 * dt);
-  const p = { x: t.g.position.x, z: t.g.position.z };
-  const hit = S.world.walls.push(p, 1.5);
-  if (hit) { t.g.position.x = p.x; t.g.position.z = p.z; const into = k.vx * hit.x + k.vz * hit.z; if (into < 0) { k.vx -= hit.x * into * 1.5; k.vz -= hit.z * into * 1.5; } }
-  if (Math.hypot(k.vx, k.vz) < 0.2 && Math.abs(k.w) < 0.1) { k.rest += dt; if (k.rest > 1) t.knock = null; }
-}
-
-/* ---------- street furniture: lamps, trees, bins and poles get knocked over ---------- */
-const debris = [];
-const THUD = { palm: 'wood', tree: 'wood', lamp: 'metal', pole: 'metal', bin: 'plastic' };
-function knock(prop, nx, nz, speed) {
-  const parts = S.world.props.release(prop);
-  const g = new THREE.Group();
-  g.position.set(prop.x, 0, prop.z);
-  for (const pt of parts) {
-    let mat = pt.mat;
-    if (pt.color) { mat = pt.mat.clone(); mat.color.copy(pt.color); }
-    const m = new THREE.Mesh(pt.geo, mat);
-    m.matrixAutoUpdate = false;
-    m.matrix.copy(pt.matrix);
-    m.matrix.elements[12] -= prop.x;
-    m.matrix.elements[14] -= prop.z;
-    m.castShadow = true;
-    g.add(m);
-  }
-  scene.add(g);
-  const low = prop.h < 2;
-  debris.push({ g, x: prop.x, z: prop.z, vx: nx * speed * (low ? 0.9 : 0.35), vz: nz * speed * (low ? 0.9 : 0.35), ang: 0, angV: 0.6 + speed * 0.28 / Math.max(1, prop.h * 0.35), max: low ? 1.5 : 1.52, axis: new THREE.Vector3(nz, 0, -nx), yaw: 0, spin: low ? (Math.random() - 0.5) * 8 : 0, bounce: 0, prop });
-  if (debris.length > 50) { const o = debris.shift(); scene.remove(o.g); }
-  audio.thud(THUD[prop.kind] || 'light');
-}
-function updateDebris(dt) {
-  const q = new THREE.Quaternion(), qy = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  for (let i = debris.length - 1; i >= 0; i--) {
-    const d = debris[i];
-    if (Math.hypot(d.x - S.x, d.z - S.z) > 220 && S.playing) { scene.remove(d.g); debris.splice(i, 1); continue; }
-    d.angV += 5 * dt;
-    d.ang = Math.min(d.max, d.ang + d.angV * dt * 0.55);
-    if (d.ang >= d.max && d.angV > 0) { d.angV = -d.angV * 0.22; if (d.angV < -0.2 && !d.bounce++) audio.thud('light'); else d.angV = 0; }
-    d.x += d.vx * dt; d.z += d.vz * dt;
-    const f = Math.exp(-2.4 * dt);
-    d.vx *= f; d.vz *= f; d.yaw += d.spin * dt; d.spin *= Math.exp(-2 * dt);
-    q.setFromAxisAngle(d.axis, d.ang);
-    qy.setFromAxisAngle(up, d.yaw);
-    d.g.quaternion.copy(qy).multiply(q);
-    d.g.position.set(d.x, d.prop.h < 2 ? Math.max(0, Math.sin(Math.min(1, d.ang)) * 0.3) : 0, d.z);
-  }
-}
-// returns the speed multiplier from what the car ran into this frame
-function hitProps(speedMs) {
-  const fx = Math.sin(S.h), fz = Math.cos(S.h);
-  let loss = 1;
-  for (const o of [1.7, 0.2, -1.5]) {
-    const cx = S.x + fx * o, cz = S.z + fz * o;
-    for (const pr of S.world.props.near(cx, cz, 1.0)) {
-      const d = Math.hypot(pr.x - cx, pr.z - cz) || 0.01, nx = (pr.x - cx) / d, nz = (pr.z - cz) / d;
-      const closing = S.v.x * nx + S.v.z * nz;
-      if (speedMs > 3 && closing > 1.5) {
-        knock(pr, nx, nz, Math.max(speedMs * 0.9, 4));
-        loss = Math.min(loss, 1 - Math.min(0.16, 0.05 * pr.mass * (0.4 + speedMs / 16)));
-        if (pr.kind === 'palm' || pr.kind === 'pole') audio.bump(Math.min(0.5, speedMs / 40));
-      } else if (d < 0.95 + pr.r * 0.5) {
-        // creeping along: the prop is solid, just slide off it
-        S.x -= nx * 0.04; S.z -= nz * 0.04;
-        loss = Math.min(loss, 0.985);
-      }
-    }
-  }
-  return loss;
+// Check the swept path before moving, including reverse and cruise.
+function yieldAhead(direction, distance) {
+  const x = Math.sin(S.h) * direction, z = Math.cos(S.h) * direction;
+  const near = (a,b,r) => {
+    const dx = a-S.x, dz = b-S.z, d = x*dx+z*dz;
+    return d > 0 && d < distance+r && Math.abs(dx*z-dz*x) < 1+r;
+  };
+  return S.people?.ahead(S.x,S.z,x,z,distance) ||
+    S.world.props.near(S.x,S.z,distance+2).some(p => near(p.x,p.z,p.r)) ||
+    S.traffic.some(t => !t.off && near(t.g.position.x,t.g.position.z,1.8));
 }
 
 /* ---------- input ---------- */
@@ -722,7 +628,11 @@ function engine(dt, fwd, gas) {
 
 function driveStep(dt) {
   if (keys.up || keys.down || keys.left || keys.right) { if (S.cruise) actions.cruise(); }
-  if (S.cruise) return cruise(dt);
+  if (S.cruise) {
+    if (!yieldAhead(1, 3.2)) return cruise(dt);
+    S.v.x = S.v.z = S.pace = 0;
+    return showCar(dt,0,0,1,false,0);
+  }
   const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), gas = keys.up ? 1 : 0, back = keys.down ? 1 : 0, hand = !!keys.brake;
   let fx = Math.sin(S.h), fz = Math.cos(S.h);
   let fwd = S.v.x * fx + S.v.z * fz, side = S.v.x * fz - S.v.z * fx;
@@ -740,6 +650,9 @@ function driveStep(dt) {
   fz = Math.cos(S.h);
   S.v.x = fx * fwd + fz * side;
   S.v.z = fz * fwd - fx * side;
+  if (fwd && yieldAhead(Math.sign(fwd),2.6+Math.abs(fwd)*dt)) {
+    S.v.x = S.v.z = fwd = 0;
+  }
   const n = Math.ceil((Math.hypot(S.v.x, S.v.z) * dt) / 0.5) || 1;
   for (let i = 0; i < n; i++) {
     S.x += (S.v.x * dt) / n;
@@ -763,8 +676,6 @@ function driveStep(dt) {
       }
     }
   }
-  const lossP = hitProps(Math.hypot(S.v.x, S.v.z));
-  if (lossP < 1) { S.v.x *= lossP; S.v.z *= lossP; }
   audio.scrape?.(S.scrape);
   S.scrape *= 0.8;
   const [hw, hh] = S.world.half;
@@ -1102,9 +1013,9 @@ function begin(mode) {
   audio.start();
   audio.resume();
   ui.hidePause();
-  ui.hideRemoved();
-  Object.assign(S, { playing: true, paused: false, removed: false, cruise: false, job: null, drive: null, cam: 0, strikes: 0, strikeCd: 0, victims: 0, mode, playedT: 0, reveal: null });
-  ui.setStrikes(0);
+
+  Object.assign(S, { playing: true, paused: false, cruise: false, job: null, drive: null, cam: 0, mode, playedT: 0, reveal: null });
+
   eng.gear = 1; eng.rpm = IDLE; eng.shiftT = 0; eng.cut = 0; eng.auto = cfg.gearbox === 'auto';
   for (const k in keys) keys[k] = false;
   $('#cruiseBtn').classList.remove('on');
@@ -1156,9 +1067,9 @@ const actions = {
   gearbox() { eng.auto = !eng.auto; settings.set('gearbox', eng.auto ? 'auto' : 'manual'); ui.notify('gearbox'); card(t('gearboxTitle'), t(eng.auto ? 'auto' : 'manual'), lang === 'ar' ? 'اضغط V للتبديل. E رفع الترس، Q خفض الترس.' : 'V switches. E shifts up, Q shifts down.', 2200); },
   lang(l) { applyLang(typeof l === 'string' ? l : lang === 'ar' ? 'en' : 'ar'); },
   // back to the main menu
-  menu() { S.playing = false; S.paused = false; S.cruise = false; ui.hidePause(); ui.hideRemoved(); ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(1); },
+  menu() { S.playing = false; S.paused = false; S.cruise = false; ui.hidePause();  ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(1); },
   pause() { if (!S.playing || S.paused) return; more.hidden = true; S.paused = true; for (const k in keys) keys[k] = false; audio.pause(); ui.showPause(); },
-  resume() { if (!S.paused || S.removed) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); },
+  resume() { if (!S.paused) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); },
   restart() { begin(S.mode); },
   settings() { if (S.playing && !S.paused) actions.pause(); ui.openSettings(); },
   howto() { ui.runTutorial(); },
@@ -1191,28 +1102,6 @@ function drawMore() {
 addEventListener('pointerdown', (e) => { if (!more.hidden && !e.target.closest('#more,#moreBtn')) more.hidden = true; }, true);
 for (const el of document.querySelectorAll('[data-act]')) el.addEventListener('click', () => { actions[el.dataset.act](); el.blur(); });
 
-/* ---------- pedestrians: a hit is a violation, three and you are out ---------- */
-function pedestrians(dt) {
-  const P = S.people;
-  S.strikeCd = Math.max(0, S.strikeCd - dt);
-  if (!P) return;
-  const sp = Math.hypot(S.v.x, S.v.z), fast = sp * 3.6 > 15, fx = Math.sin(S.h), fz = Math.cos(S.h);
-  let n = 0;
-  if (typeof P.collide === 'function') {
-    // collide(x, z, radius, vx, vz, speed): speeds in m/s, returns how many people were struck
-    if (fast) n = (P.collide(S.x + fx * 2.1, S.z + fz * 2.1, 1.3, S.v.x, S.v.z, sp) | 0) + (P.collide(S.x + fx * 0.2, S.z + fz * 0.2, 1.4, S.v.x, S.v.z, sp) | 0);
-  } else if (P.bump?.(S.x + fx * 1.2, S.z + fz * 1.2, S.v.x, S.v.z, 1.6)) { audio.thud('light'); if (fast) n = 1; }
-  if (n > 0) hitPeople(n);
-}
-function hitPeople(n) {
-  audio.thud('light');
-  if (S.strikeCd > 0 || S.removed) return;
-  S.strikes++; S.victims += n; S.strikeCd = 2.2;
-  S.v.x *= 0.7; S.v.z *= 0.7;
-  ui.strike(S.strikes);
-  if (S.strikes >= MAX_STRIKES) { S.paused = S.removed = true; for (const k in keys) keys[k] = false; audio.pause(); ui.showRemoved(S.strikes); }
-}
-
 /* ---------- loop ---------- */
 let last = performance.now(), frame = 0, keysT = 0;
 function tick(now) {
@@ -1224,11 +1113,11 @@ function tick(now) {
   if (S.paused) { /* frozen: keep drawing the last frame */ } else if (S.playing) {
     fwd = driveStep(dt);
     moveTraffic(dt);
-    updateDebris(dt);
+
     update(dt);
     updateLamps(dt);
     { const cf = new THREE.Vector3(); camera.getWorldDirection(cf); const cl = Math.hypot(cf.x, cf.z) || 1; S.people?.update(dt, S.x, S.z, Math.hypot(S.v.x, S.v.z), TIMES[S.time].night, cf.x / cl, cf.z / cl); S.view = [cf.x / cl, cf.z / cl]; }
-    pedestrians(dt);
+
     const [p, l] = S.free || cameraTarget();
     if (S.reveal && S.cam === 0 && !S.free) { revealCam(dt, p, l); S.camPos.copy(p); } else S.camPos.lerp(p, Math.min(1, S.free ? 1 : dt * (S.cam === 1 ? 40 : 6)));
     camera.position.copy(S.camPos);
@@ -1270,10 +1159,10 @@ function tick(now) {
   const [ox, oy, oz] = TIMES[S.time].at;
   S.sun.position.set(S.x + ox, oy, S.z + oz);
   S.sun.target.position.set(S.x, 0, S.z);
-  S.world.update(dtw, camera.position);
+  S.world.update(dtw, camera.position, quality.tier);
   sky.update(performance.now() / 1000, camera.position);
   if (composer && quality.level) composer.render(); else renderer.render(scene, camera);
 }
 requestAnimationFrame(tick);
-window.__game = { cfg, ui, settings, MAX_STRIKES, hitPeople: (n = 1) => { S.strikeCd = 0; hitPeople(n); }, eng, start: begin, state: () => S, step: (ms) => tick(last + ms), actions, keys, sound: real, quality, startDrive, goToPlace, pickArrival, spots, wallHits, PLACES, camera, renderer };
+window.__game = { cfg, ui, settings, eng, start: begin, state: () => S, step: (ms) => tick(last + ms), actions, keys, sound: real, quality, startDrive, goToPlace, pickArrival, spots, wallHits, PLACES, camera, renderer };
 window.__boot = Math.round(performance.now());

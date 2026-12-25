@@ -25,7 +25,8 @@ export class Walls {
   }
   near(x, z) {
     const out = [], i0 = Math.floor(x / CELL), j0 = Math.floor(z / CELL);
-    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) out.push(...(this.grid.get(key(i, j)) || []));
+    const span = 1;
+    for (let i = i0 - span; i <= i0 + span; i++) for (let j = j0 - span; j <= j0 + span; j++) out.push(...(this.grid.get(key(i, j)) || []));
     return out;
   }
   push(p, r) {
@@ -353,6 +354,7 @@ export async function buildWorld(data, opts = {}) {
   park.receiveShadow = true;
   group.add(park);
 
+  await opts.progress?.(32);
   /* roads */
   const roads = data.roads.map(([w, n, one, f]) => ({ w, name: data.names[n], one, pts: pairs(f) }));
   // spatial index of road segments: same answers as onRoad() but without scanning every road per query
@@ -509,6 +511,7 @@ export async function buildWorld(data, opts = {}) {
     group.add(m);
   }
 
+  await opts.progress?.(52);
   /* instanced detail */
   const dummy = new THREE.Object3D();
   const instanced = (geo, material, list, place, colorOf, shadow = true) => {
@@ -781,10 +784,10 @@ export async function buildWorld(data, opts = {}) {
   const poleMesh = instanced(new THREE.BoxGeometry(0.34, 7.4, 0.34), std(0x6d6760, { roughness: 1 }), poles, (d, [x, z]) => { d.position.set(x, 3.7, z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); });
   const poleArm = instanced(new THREE.BoxGeometry(2, 0.12, 0.12), std(0x5a544d), poles, (d, [x, z, , yaw]) => { d.position.set(x, 7, z); d.rotation.set(0, yaw + Math.PI / 2, 0); d.scale.set(1, 1, 1); });
   const binMesh = instanced(new THREE.BoxGeometry(1.5, 1.1, 1), std(0x2f6b45, { roughness: 0.6 }), bins, (d, [x, z, r]) => { d.position.set(x, 0.55, z); d.rotation.set(0, r * 6.28, 0); d.scale.set(1, 1, 1); });
-  // street furniture the car can knock over: each prop remembers its instances so they can be lifted out
-  const PGRID = 10, propGrid = new Map(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  // Read-only collision and lamp index, independent of render batches.
+  const PGRID = 10, propGrid = new Map();
   const reg = (list, kind, r, h, mass, meshes) => list.forEach((it, i) => {
-    const pr = { x: it[0], z: it[1], r, h, kind, mass, items: meshes.map((m) => ({ m, i })), gone: false };
+    const pr = { x: it[0], z: it[1], r, h, kind, mass };
     const k = Math.floor(pr.x / PGRID) + ',' + Math.floor(pr.z / PGRID);
     if (!propGrid.has(k)) propGrid.set(k, []);
     propGrid.get(k).push(pr);
@@ -800,20 +803,9 @@ export async function buildWorld(data, opts = {}) {
   const props = {
     near(x, z, r) {
       const out = [], i0 = Math.floor(x / PGRID), j0 = Math.floor(z / PGRID);
-      for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const p of propGrid.get(i + ',' + j) || []) if (!p.gone && Math.hypot(p.x - x, p.z - z) < r + p.r) out.push(p);
+      const span = Math.ceil((r+1)/PGRID);
+      for (let i = i0 - span; i <= i0 + span; i++) for (let j = j0 - span; j <= j0 + span; j++) for (const p of propGrid.get(i + ',' + j) || []) if (Math.hypot(p.x - x, p.z - z) < r + p.r) out.push(p);
       return out;
-    },
-    // remove a prop from the instanced meshes and hand back its parts so the game can animate them
-    release(p) {
-      p.gone = true;
-      return p.items.map(({ m, i }) => {
-        const matrix = new THREE.Matrix4(), color = new THREE.Color(1, 1, 1);
-        m.getMatrixAt(i, matrix);
-        if (m.instanceColor) m.getColorAt(i, color);
-        m.setMatrixAt(i, zero);
-        m.instanceMatrix.needsUpdate = true;
-        return { geo: m.geometry, mat: m.material, matrix, color: m.instanceColor ? color : null };
-      });
     },
   };
   // wires between neighbouring poles: three drooping runs per span, plus a loose bundle and drops to the buildings
@@ -857,6 +849,7 @@ export async function buildWorld(data, opts = {}) {
   instanced(mergeGeos([-0.85, -0.4, 0.4, 0.85].map((x) => new THREE.CylinderGeometry(0.03, 0.05, 0.16, 6).translate(x, 7.12, 0))), std(0x6a7a80, { roughness: 0.4 }), poles, (d, [x, z, , yaw]) => { d.position.set(x, 0, z); d.rotation.set(0, yaw + Math.PI / 2, 0); d.scale.set(1, 1, 1); }, null, false);
 
   /* street life: stalls, carts, flags, pigeon coops, beach cafes, boats (optional module) */
+  await opts.progress?.(66);
   const slMod = await optional('./streetlife.js');
   let life = null;
   if (slMod) life = tryRun(() => slMod.buildStreetLife(THREE, { group, rnd, roads, walls, onRoad: onRoadQ, binfo, data, night, std, sea: data.sea, coast: data.coast, marks: data.marks, half: data.half }), null);
@@ -896,9 +889,44 @@ export async function buildWorld(data, opts = {}) {
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
       road = Math.min(road, Math.hypot(x - ax - dx * t, z - az - dz * t));
     }
-    marks.push({ id, x, z, reach: Math.max(Math.max(r, 30) + 35, road + 15) });
+    marks.push({ id, obj, x, z, reach: Math.max(Math.max(r, 30) + 35, road + 15) });
   }
 
+  // Keep the skyline, but only submit nearby instances of small street and roof details.
+  const batches = [], blocks = [];
+  for (const m of group.children) {
+    if (!m.isMesh) continue;
+    if (m.isInstancedMesh && !m.userData.sl && m.count > 75) {
+      batches.push({m, matrix:m.instanceMatrix.array.slice(), colors:m.instanceColor?.array.slice()});
+    } else if (m.name.startsWith('sl_chunk_') || wallMats.includes(m.material) || m.material===roofMat) {
+      m.geometry.computeBoundingSphere();
+      blocks.push(m);
+    }
+  }
+  let lastCell;
+  function refresh(cam,tier) {
+    const cell = [Math.floor(cam.x/48), Math.floor(cam.z/48), Math.floor(cam.y/80), tier].join(',');
+    if (lastCell===cell) return;
+    lastCell=cell;
+    const range=[165,255,360,485][tier];
+    for (const m of blocks) {
+      const {center,radius}=m.geometry.boundingSphere;
+      m.visible = Math.hypot(cam.x-center.x,cam.z-center.z) < radius+(m.userData.sl ? range : range*3+cam.y*2);
+    }
+    for (const {m,matrix,colors} of batches) {
+      let n=0;
+      for(let j=0;j<matrix.length;j+=16) {
+        if ((matrix[j+12]-cam.x)**2+(matrix[j+14]-cam.z)**2 > range*range) continue;
+        m.instanceMatrix.array.set(matrix.subarray(j,j+16),16*n);
+        if(colors) m.instanceColor.array.set(colors.subarray(j/16*3,j/16*3+3),3*n);
+        n++;
+      }
+      m.count=n;
+      for(const a of [m.instanceMatrix,m.instanceColor]) if(a && n) {
+        a.clearUpdateRanges(); a.addUpdateRange(0,n*a.itemSize); a.needsUpdate=true;
+      }
+    }
+  }
   const clock = { t: 0 };
   return {
     group, walls, roads, marks, clouds, props, half: data.half, night(on) {
@@ -906,7 +934,8 @@ export async function buildWorld(data, opts = {}) {
       cloudMat.color.set(on > 0.6 ? 0x2a3550 : on > 0.2 ? 0xffe3cc : 0xffffff);
       cloudMat.opacity = on > 0.6 ? 0.5 : 0.92;
     },
-    update(dt, cam) {
+    update(dt, cam, tier=1) {
+      refresh(cam,tier);
       clock.t += dt;
       wn.offset.set(clock.t * 0.012, clock.t * 0.007);
       wn.repeat.set(1 / 1.0, 1 / 1.0);

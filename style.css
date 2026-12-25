@@ -326,3 +326,4 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
   #street{bottom:100px;max-width:40vw}
   #mini{top:164px;width:88px;height:88px}
 }
+.ld{margin:auto;align-items:center;text-align:center}.ld progress{width:80%;height:7px;accent-color:var(--accent)}

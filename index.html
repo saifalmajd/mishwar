@@ -46,7 +46,6 @@
   </header>
   <div id="more" hidden></div>
   <div id="goal"><i id="arrow" data-ic="nav"></i><span id="goalText"></span><span id="goalDist"></span></div>
-  <div id="strikes" aria-live="polite" hidden></div>
   <div id="card" hidden></div>
   <canvas id="mini" width="360" height="360" data-act="map"></canvas>
   <div id="street"><i id="compass"></i><span id="streetName"></span></div>
@@ -58,7 +57,7 @@
   </div>
 </div>
 <div id="bigmap" hidden><canvas id="big"></canvas><p data-t="mapHint"></p></div>
-<div id="loading"><div class="ld"><b>مشوار</b><i></i><i></i><i></i><i></i><span data-t="loading">نبني الشوارع…</span></div></div>
+<div id="loading"><div class="ld"><b>مشوار</b><progress max="100" value="0"></progress><span data-t="loading">نبني الشوارع…</span></div></div>
 <script type="module" src="js/game.js"></script>
 </body>
 </html>
