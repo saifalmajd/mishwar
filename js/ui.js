@@ -1,6 +1,7 @@
 // UI layer for mishwar: persisted settings, settings sheet, menu, onboarding, hints, toasts, pause and removal screens.
 // No gradients anywhere: flat colours and surface steps only.
 import { t, has, lang, digits, pick, setLang } from './i18n.js';
+import { RADIO_STATIONS } from './radio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -9,7 +10,7 @@ export const isTouch = () => matchMedia('(pointer:coarse)').matches;
 
 
 /* ---------------------------------------------------------------- settings store */
-const SKEY = 'mishwar.settings.v1';
+const SKEY = 'mishwar.settings.v3';
 export const GFX = [
   { shadows: true, ao: false, shadowMap: 1024, pr: 1 },
   { shadows: true, ao: false, shadowMap: 2048, pr: 1.25 },
@@ -17,8 +18,9 @@ export const GFX = [
   { shadows: true, ao: true, shadowMap: 4096, pr: 2.5 },
 ];
 export const DEFAULTS = {
-  gfx: isTouch() ? 0 : 1, shadows: true, ao: false,
+  gfx: 3, shadows: true, ao: true,
   master: 1, engine: 1, fx: 1, music: 0.8,
+  radio: 'off',
   gearbox: isTouch() ? 'auto' : 'manual', steer: 1, shake: true, keysHint: true,
   units: 'kmh', minimap: true, speedo: 'dial',
   traffic: 1, peds: 1, time: 0,
@@ -183,7 +185,7 @@ export function initUI(ctx) {
   /* ----- settings sheet ----- */
   const sheet = mkModal('settings', 'scrim sheetwrap');
   let tab = 'general';
-  const SECTIONS = [['general', 'tabGeneral', 'globe'], ['gfx', 'tabGfx', 'gfx'], ['sound', 'tabSound', 'sound'], ['controls', 'tabControls', 'ctrl'], ['hud', 'tabHud', 'hud'], ['world', 'tabWorld', 'world'], ['about', 'tabAbout', 'info']];
+  const SECTIONS = [['actions', 'tabActions', 'more'], ['radio', 'tabRadio', 'music'], ['general', 'tabGeneral', 'globe'], ['gfx', 'tabGfx', 'gfx'], ['sound', 'tabSound', 'sound'], ['controls', 'tabControls', 'ctrl'], ['hud', 'tabHud', 'hud'], ['world', 'tabWorld', 'world'], ['about', 'tabAbout', 'info']];
   const row = (label, desc, control, wide) => { const r = el('div', 'srow' + (wide ? ' wide' : '')); const l = el('div', 'sl'); l.append(el('b', null, label)); if (desc) l.append(el('small', null, desc)); r.append(l, control); return r; };
   const S_ = (k) => settings.get(k);
   const seg = (k, opts, after) => mkSeg(k, opts, () => S_(k), (v) => { settings.set(k, typeof DEFAULTS[k] === 'number' ? +v : v); after?.(); });
@@ -191,6 +193,61 @@ export function initUI(ctx) {
   const sl = (k, o) => mkSlider(() => S_(k), (v) => settings.set(k, v), o);
   const btn = (label, fn, cls) => { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; b.onclick = fn; return b; };
   const sections = {
+    actions: () => {
+      const grid = el('div', 'plist');
+      const addAct = (ic, label, fn, active) => {
+        const b = el('button', 'pbtn' + (active ? ' pri' : ''));
+        b.type = 'button';
+        const i = el('span', 'pi'); i.innerHTML = icon(ic);
+        b.append(i, el('span', null, label));
+        b.onclick = () => { fn(); renderSection(); };
+        grid.append(b);
+      };
+      addAct('camera', t('btnCamera'), () => { closeSettings(); ctx.actions.camera(); });
+      addAct('time', t('time'), () => { ctx.actions.time(); });
+      addAct('cruise', t('btnCruise'), () => { closeSettings(); ctx.actions.cruise(); }, S()?.cruise);
+      addAct('job', t('btnJob'), () => { closeSettings(); ctx.actions.job(); }, $('#jobBtn')?.classList.contains('on'));
+      addAct('map', t('btnMap'), () => { closeSettings(); ctx.actions.map(); });
+      addAct('photo', t('btnPhoto'), () => { closeSettings(); $('#photoBtn')?.click(); });
+      addAct('places', t('btnPassport'), () => { closeSettings(); ctx.passport(); });
+      addAct('horn', t('btnHorn'), () => { ctx.actions.horn(); });
+      addAct('music', t('btnSynthMusic'), () => { ctx.actions.music(); }, S()?.musicOn);
+      addAct('mute', t('btnMute'), () => { ctx.actions.mute(); });
+      addAct('restart', t('restart'), () => { closeSettings(); ctx.restart(); });
+      return [grid];
+    },
+    radio: () => {
+      const statusEl = el('div', 'radio-status');
+      const updateStatus = (st, station) => {
+        const key = st === 'playing' ? 'radioStatusPlaying' : st === 'loading' ? 'radioStatusLoading' : st === 'error' ? 'radioStatusError' : 'radioStatusIdle';
+        statusEl.textContent = station && station.id !== 'off' ? `${lang === 'ar' ? station.ar : station.name} · ${t(key)}` : t(key);
+        statusEl.dataset.st = st || 'idle';
+      };
+      if (ctx.radio) updateStatus(ctx.radio.status, ctx.radio.current());
+      const list = el('div', 'plist');
+      for (const st of RADIO_STATIONS) {
+        const active = S_('radio') === st.id;
+        const b = el('button', 'pbtn' + (active ? ' pri' : ''));
+        b.type = 'button';
+        const i = el('span', 'pi'); i.innerHTML = icon(st.id === 'off' ? 'mute' : 'music');
+        const tx = el('span', 'pt');
+        tx.append(el('b', null, lang === 'ar' ? st.ar : st.name));
+        if (st.url) tx.append(el('small', null, lang === 'ar' ? st.name : st.ar));
+        b.append(i, tx);
+        b.onclick = () => {
+          settings.set('radio', st.id);
+          ctx.radio?.play(st.id);
+          updateStatus(ctx.radio?.status || 'idle', st);
+          renderSection();
+        };
+        list.append(b);
+      }
+      return [
+        row(t('lblRadio'), t('descRadio'), statusEl, true),
+        row(t('lblRadioVol'), null, sl('music')),
+        list,
+      ];
+    },
     general: () => [
       row(t('lblLang'), null, mkSeg('lang', [['ar', 'العربية'], ['en', 'English']], () => lang, (v) => { if (v !== lang) ctx.setLang(v); })),
       row(t('lblUnits'), null, seg('units', [['kmh', t('unitKmh')], ['mph', t('unitMph')]])),

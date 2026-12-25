@@ -22,22 +22,24 @@ function circLP(x, cutoff, sr) {
 }
 const rmsOf = (x) => { let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; return Math.sqrt(s / x.length) || 1e-9; };
 
-// build one seamless engine loop for a 4-cylinder at refRpm (firing freq = rpm/60*2)
+// build one seamless engine loop for a classic inline-6 / sporty 90s sedan at refRpm
 function synthEngine(sr, refRpm, o) {
-  const f0 = refRpm / 30;
+  const f0 = refRpm / 20; // inline-6 firing frequency = rpm/60 * 3
   const N = 2 * Math.max(1, Math.round(f0 * o.len / 2)); // firing cycles in the loop (even)
   const Ns = Math.round(N / f0 * sr);
-  const fb = (N * sr / Ns) / 2; // engine order 1 (half the firing frequency)
-  const cyc = N / 2, r = rng(o.seed), harm = new Float32Array(Ns);
-  for (let h = 1; h <= 90; h++) {
+  const fb = (N * sr / Ns) / 3; // engine order 1 (fundamental crank freq)
+  const cyc = N / 3, r = rng(o.seed), harm = new Float32Array(Ns);
+  for (let h = 1; h <= 96; h++) {
     const fr = h * fb;
-    if (fr > 6000) break;
-    let w = (h % 2 ? o.odd : 1) * Math.pow(h, -o.tilt) * Math.exp(-h / o.hc);
-    w *= 1 + 1.6 * Math.exp(-(((fr - 180) / 90) ** 2)) + 0.9 * Math.exp(-(((fr - 700) / 280) ** 2)); // body/exhaust resonances
+    if (fr > 6200) break;
+    // emphasize classic inline-6 3rd/6th/9th orders + warm chesty 140Hz & raspy 680Hz exhaust resonances
+    const i6 = (h % 3 === 0) ? 1.55 : (h % 2 ? o.odd : 0.72);
+    let w = i6 * Math.pow(h, -o.tilt) * Math.exp(-h / o.hc);
+    w *= 1 + 1.8 * Math.exp(-(((fr - 140) / 75) ** 2)) + 1.2 * Math.exp(-(((fr - 320) / 130) ** 2)) + 1.0 * Math.exp(-(((fr - 720) / 280) ** 2));
     if (w < 0.004) continue;
-    const ph = r() * TWO, dp = TWO * h * cyc / Ns; // integer cycles per loop => seamless
+    const ph = r() * TWO, dp = TWO * h * cyc / Ns;
     let c = Math.cos(ph), s = Math.sin(ph); const cd = Math.cos(dp), sd = Math.sin(dp);
-    const mph = r() * TWO, mdp = TWO * (1 + Math.floor(r() * 5)) / Ns; // slow wobble of each order
+    const mph = r() * TWO, mdp = TWO * (1 + Math.floor(r() * 5)) / Ns;
     let mc = Math.cos(mph), ms = Math.sin(mph); const mcd = Math.cos(mdp), msd = Math.sin(mdp);
     for (let i = 0; i < Ns; i++) {
       harm[i] += w * s * (1 + 0.14 * ms);
@@ -222,7 +224,11 @@ export class GameAudio {
     this.pluckCache = new Map();
 
     this.setTime(this.time);
-    if (!offline) { document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); }); this._gullLoop(); }
+    if (!offline) {
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
+      this._gullLoop();
+      this._planeLoop();
+    }
   }
 
   // ---------- per frame ----------
@@ -268,13 +274,18 @@ export class GameAudio {
     const rpm = s.rpm, load = s.load, vn = v / 50;
     const set = (p, x, tc) => this._set(p, x, t, tc);
     if (this.offline) this._clock = t;
-    // heat = recent high throttle (feeds pops), spool = turbo boost
-    s.heat = (s.heat || 0) + (thr - (s.heat || 0)) * (1 - Math.exp(-dt / (thr > (s.heat || 0) ? 0.3 : 3)));
-    s.spool = (s.spool || 0) + (load * clamp((rpm - 2000) / 4500, 0, 1) - (s.spool || 0)) * (1 - Math.exp(-dt / (load > 0.2 ? 0.3 : 0.5)));
-    if ((s.prevThr || 0) > 0.6 && thr < 0.25 && s.spool > 0.3 && t - (s.lastBO || -9) > 0.5) { s.lastBO = t; this._blowoff(t, s.spool); }
+    // heat = recent high throttle (feeds pops), spool = turbo boost (amplified by manual turbo button)
+    const turboBtn = clamp(num(opts.turbo), 0, 1);
+    s.heat = (s.heat || 0) + (Math.max(thr, turboBtn) - (s.heat || 0)) * (1 - Math.exp(-dt / (thr > (s.heat || 0) ? 0.25 : 2.8)));
+    const wantSpool = clamp(load * clamp((rpm - 1800) / 4200, 0, 1) * 0.75 + turboBtn * 0.65, 0, 1.35);
+    s.spool = (s.spool || 0) + (wantSpool - (s.spool || 0)) * (1 - Math.exp(-dt / (wantSpool > (s.spool || 0) ? 0.18 : 0.42)));
+    if (((s.prevThr || 0) > 0.55 && thr < 0.28) || ((s.prevTurbo || 0) > 0.4 && turboBtn < 0.1)) {
+      if (s.spool > 0.28 && t - (s.lastBO || -9) > 0.35) { s.lastBO = t; this._blowoff(t, clamp(s.spool, 0.35, 1.3)); }
+    }
     s.prevThr = thr;
+    s.prevTurbo = turboBtn;
     // exhaust pops on deceleration
-    if (thr < 0.12 && rpm > 3500 && s.heat > 0.25 && Math.random() < dt * (rpm - 3300) / 3700 * 9 * s.heat) this._pop(t, 0.5 + 0.5 * Math.random());
+    if (thr < 0.12 && rpm > 3200 && s.heat > 0.22 && Math.random() < dt * (rpm - 3000) / 3600 * 11 * s.heat) this._pop(t, 0.55 + 0.45 * Math.random());
     // rev limiter: fuel-cut stutter ~12 Hz
     if (opts.limiter) {
       if (!this.limOn) { this.limOn = true; this.limNext = t; }
@@ -295,13 +306,14 @@ export class GameAudio {
     // load layer: more throttle = louder, brighter
     set(this.loadG.gain, load * 0.3, 0.05);
     set(this.loadSrc.playbackRate, clamp(rpm / this.loadRef, 0.6, 1.6), 0.02);
-    set(this.engLP.frequency, 600 + rpm * 0.6 + load * 1900, 0.05);
-    const gearF = gear >= 1 ? 1.16 - 0.065 * (gear - 1) : 1; // low gears louder
-    set(this.eng.gain, (0.18 + 0.2 * load + 0.07 * (rpm / REDLINE)) * gearF * (shifting ? 0.75 : 1), 0.04);
-    set(this.growlG.gain, 0.13 * load * clamp((rpm - 2500) / 3000, 0, 1), 0.06);
-    set(this.rasp.g.gain, 0.03 * load * clamp((rpm - 5200) / 1500, 0, 1), 0.06);
-    set(this.turboO.frequency, 1700 + s.spool * 3800, 0.08); set(this.turboG.gain, 0.014 * Math.pow(s.spool, 1.6), 0.08);
-    set(this.turboN.g.gain, 0.03 * Math.pow(s.spool, 2), 0.08);
+    set(this.engLP.frequency, 650 + rpm * 0.65 + load * 2100 + turboBtn * 900, 0.05);
+    const gearF = gear >= 1 ? 1.2 - 0.055 * (gear - 1) : 1; // low gears louder
+    set(this.eng.gain, (0.20 + 0.22 * load + 0.09 * (rpm / REDLINE) + 0.08 * turboBtn) * gearF * (shifting ? 0.58 : 1), 0.032);
+    set(this.growlG.gain, (0.17 * load + 0.12 * turboBtn) * clamp((rpm - 2100) / 2800, 0, 1), 0.05);
+    set(this.rasp.g.gain, (0.045 * load + 0.05 * turboBtn) * clamp((rpm - 4600) / 1600, 0, 1), 0.05);
+    set(this.turboO.frequency, 1900 + s.spool * 4600, 0.06); set(this.turboG.gain, 0.032 * Math.pow(s.spool, 1.35), 0.06);
+    set(this.turboN.g.gain, 0.065 * Math.pow(s.spool, 1.55), 0.06);
+    set(this.turboN.fl.frequency, 2400 + s.spool * 2600, 0.08);
 
     // drivetrain whine, tyres, wind
     set(this.whine[0].frequency, 250 + v * 38, 0.05); set(this.whine[1].frequency, 2 * (250 + v * 38), 0.05);
@@ -329,32 +341,67 @@ export class GameAudio {
     this._tone('sine', 120, t, 0.002, 0.07, 0.2 * k, 55);
     if (Math.random() < 0.4) this._burst(t + 0.03, 0.001, 0.02, 0.08 * k, 'highpass', 1800, 0.7);
   }
-  // blow-off valve: air whoosh + descending flutter
-  _blowoff(t, k = 0.6) {
+  // blow-off valve: crisp pressurized air whoosh + iconic "stu-tu-tu-tu" turbo flutter
+  _blowoff(t, k = 0.75) {
     if (!this.c) return;
-    this._burst(t, 0.01, 0.28, 0.07 + 0.07 * k, 'bandpass', 3000, 0.9);
-    const o = this.c.createOscillator(), g = this.gain(), am = this.c.createOscillator(), ag = this.gain(0.5);
-    o.frequency.setValueAtTime(3200, t); o.frequency.exponentialRampToValueAtTime(1300, t + 0.35);
-    am.frequency.value = 22; am.connect(ag); ag.connect(g.gain); g.gain.value = 0.5 * 0.03 * k; // flutter via AM
-    g.gain.setValueAtTime(0.03 * k, t); g.gain.exponentialRampToValueAtTime(0.0002, t + 0.38);
-    o.connect(g); g.connect(this.fxBus); o.start(t); o.stop(t + 0.4); am.start(t); am.stop(t + 0.4);
+    const amp = clamp(k, 0.3, 1.35);
+    // main compressed air release whoosh
+    this._burst(t, 0.008, 0.26, 0.11 * amp, 'bandpass', 3200, 1.1);
+    this._burst(t + 0.01, 0.01, 0.18, 0.08 * amp, 'highpass', 4500, 0.8);
+    // classic rhythmic compressor surge flutter: stu-tu-tu-tu-tu!
+    const pulses = amp > 0.7 ? 5 : 4;
+    for (let i = 0; i < pulses; i++) {
+      const pt = t + i * (0.056 + i * 0.004);
+      const decay = Math.pow(0.7, i);
+      this._burst(pt, 0.003, 0.042, 0.14 * amp * decay, 'bandpass', 2400 - i * 240, 2.2);
+      this._tone('triangle', 2600 - i * 280, pt, 0.002, 0.04, 0.04 * amp * decay, 1500 - i * 160);
+    }
   }
-  // gear change event: dir 'up' | 'down'
+  // metallic gated manual shifter "snick-clack"
+  _gateClick(t, pitch = 1, vol = 0.18) {
+    this._burst(t, 0.001, 0.022, vol, 'bandpass', 2100 * pitch, 2.6);
+    this._tone('sine', 420 * pitch, t, 0.001, 0.032, vol * 0.55, 190 * pitch);
+    this._burst(t + 0.048, 0.001, 0.028, vol * 1.15, 'bandpass', 1750 * pitch, 2.8);
+    this._tone('sine', 340 * pitch, t + 0.048, 0.001, 0.038, vol * 0.7, 130 * pitch);
+  }
+  // gear change event: dir 'up' | 'down' (visceral shift bark + gated clack + stututu + clutch lock)
   shift(dir) {
     if (!this.c) return;
-    const t = this._now() + 0.01, hot = (this.s.heat || 0), sp = this.s.spool || 0;
+    const t = this._now() + 0.005, hot = (this.s.heat || 0), sp = Math.max(0.42, this.s.spool || 0);
     if (dir === 'down') {
-      this._tone('sine', 85, t, 0.003, 0.22, 0.4, 36);                     // deeper clunk
-      this._burst(t, 0.002, 0.1, 0.18, 'lowpass', 600, 0.8);
-      this._tone('triangle', 1500, t, 0.01, 0.14, 0.02, 700);              // whirr, falling
-      const n = 2 + Math.floor(Math.random() * 2);
-      for (let i = 0; i < n; i++) this._pop(t + 0.06 + i * (0.05 + Math.random() * 0.06), 0.8 - i * 0.2); // burble
+      // crisp rev-match throttle blip roar
+      this._tone('sawtooth', 160, t + 0.01, 0.015, 0.13, 0.09, 320, this.engBus);
+      this._burst(t + 0.01, 0.01, 0.13, 0.22, 'bandpass', 620, 1.0, this.engBus);
+      // metallic gate clack
+      this._gateClick(t, 0.88, 0.22);
+      // deeper solid synchro + clutch lock clunk
+      this._tone('sine', 96, t + 0.06, 0.003, 0.22, 0.45, 34);
+      this._burst(t + 0.06, 0.002, 0.11, 0.22, 'lowpass', 640, 0.9);
+      this._tone('triangle', 1480, t + 0.02, 0.01, 0.16, 0.028, 620);
+      // rich multi-pop exhaust overrun burble
+      const n = 3 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) {
+        this._pop(t + 0.09 + i * (0.048 + Math.random() * 0.045), 0.95 - i * 0.16);
+      }
     } else {
-      this._tone('sine', 110, t + 0.18, 0.003, 0.14, 0.3, 50);             // clutch-in thunk
-      this._burst(t + 0.18, 0.002, 0.06, 0.12, 'lowpass', 900, 0.8);
-      this._tone('triangle', 600, t + 0.02, 0.02, 0.16, 0.022, 1500);      // gearbox whirr chirp
-      this._blowoff(t, Math.max(0.35, sp));                                // throttle-cut pffft
-      if (hot > 0.5) { this._pop(t + 0.05, 1); this._pop(t + 0.11, 0.7); if (Math.random() < 0.6) this._pop(t + 0.17, 0.5); }
+      // upshift ignition-cut bark / exhaust brap
+      this._burst(t, 0.002, 0.07, 0.28, 'bandpass', 480, 0.9, this.engBus);
+      this._tone('sine', 145, t, 0.002, 0.09, 0.34, 62);
+      // metallic gated shifter snick-clack
+      this._gateClick(t + 0.015, 1.08, 0.2);
+      // turbo blow-off flutter on throttle lift
+      this._blowoff(t + 0.01, sp);
+      // crisp gearbox whine chirp
+      this._tone('triangle', 680, t + 0.02, 0.018, 0.15, 0.03, 1650);
+      // solid clutch-in torque lock thump
+      this._tone('sine', 112, t + 0.155, 0.003, 0.15, 0.42, 46);
+      this._burst(t + 0.155, 0.002, 0.07, 0.18, 'lowpass', 880, 0.9);
+      // gunshot exhaust pop when hot or boosting
+      if (hot > 0.35 || sp > 0.55) {
+        this._pop(t + 0.035, 1.1);
+        this._pop(t + 0.095, 0.78);
+        if (Math.random() < 0.65) this._pop(t + 0.15, 0.55);
+      }
     }
   }
   badShift() {
@@ -470,6 +517,93 @@ export class GameAudio {
       setTimeout(() => { if (this.c && this.c.state === 'running' && !this.muted && this.time < 2 && Math.random() < (this.time ? 0.4 : 0.9)) this._gull(); next(); }, 5000 + Math.random() * 11000);
     };
     next();
+  }
+  // ---------- ambient Gaza sky aircraft: periodic reconnaissance drone ("zanana") & distant military jet ----------
+  _planeLoop() {
+    const schedule = (delayMs) => {
+      setTimeout(() => {
+        if (this.c && this.c.state === 'running' && !this.muted) {
+          const kind = Math.random() < 0.68 ? 'drone' : 'jet';
+          this.triggerPlane(kind);
+        }
+        schedule(32000 + Math.random() * 42000);
+      }, delayMs);
+    };
+    // first authentic overhead reconnaissance flyover shortly after start
+    schedule(12000 + Math.random() * 8000);
+  }
+  triggerPlane(kind = 'drone') {
+    if (!this.c || this.offline) return;
+    const c = this.c, t = c.currentTime + 0.05;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const dur = kind === 'drone' ? 24 : 9.5;
+    if (this.onPlane) try { this.onPlane(kind, dur, dir); } catch { /* ignore */ }
+    const pan = c.createStereoPanner();
+    pan.pan.setValueAtTime(-dir * 0.78, t);
+    pan.pan.linearRampToValueAtTime(dir * 0.78, t + dur);
+    pan.connect(this.fxBus);
+
+    if (kind === 'drone') {
+      // Authentic high-altitude reconnaissance drone ("zanana") buzzing propeller hum:
+      // dual slightly detuned fundamentals create the signature beating harmonic drone overhead.
+      const g = this.gain(0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.052, t + dur * 0.28);
+      g.gain.setValueAtTime(0.058, t + dur * 0.55);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      const bp = this.mk('bandpass', 285, 2.2);
+      const bp2 = this.mk('bandpass', 570, 1.8);
+      const lp = this.mk('lowpass', 920, 0.7);
+      bp.connect(lp); bp2.connect(lp); lp.connect(g); g.connect(pan);
+      const f0 = 136 + Math.random() * 14;
+      [1, 1.008, 2.0, 2.015, 3.01].forEach((m, idx) => {
+        const o = c.createOscillator();
+        o.type = idx < 2 ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(f0 * m * 1.025, t);
+        o.frequency.linearRampToValueAtTime(f0 * m * 0.96, t + dur);
+        const og = this.gain(idx < 2 ? 0.32 : idx < 4 ? 0.16 : 0.08);
+        o.connect(og); og.connect(idx < 2 ? bp : bp2);
+        o.start(t); o.stop(t + dur + 0.1);
+      });
+      // subtle rotor chop amplitude modulation
+      const lfo = c.createOscillator(), lg = this.gain(0.013);
+      lfo.frequency.value = 17.5 + Math.random() * 2.5;
+      lfo.connect(lg); lg.connect(g.gain);
+      lfo.start(t); lfo.stop(t + dur + 0.1);
+      // faint high-altitude air hiss
+      const s = c.createBufferSource();
+      s.buffer = this.noiseBuf; s.loop = true;
+      const nbp = this.mk('bandpass', 620, 1.4), ng = this.gain(0.018);
+      s.connect(nbp); nbp.connect(ng); ng.connect(g);
+      s.start(t, Math.random()); s.stop(t + dur + 0.1);
+    } else {
+      // Distant military jet flyover: sweeping rumble + doppler whoosh
+      const g = this.gain(0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + dur * 0.42);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const s = c.createBufferSource();
+      s.buffer = this.noiseBuf; s.loop = true;
+      const bp = this.mk('bandpass', 680, 0.8);
+      bp.frequency.setValueAtTime(920, t);
+      bp.frequency.exponentialRampToValueAtTime(210, t + dur);
+      const rumble = this.mk('lowpass', 180, 1.2);
+      const rg = this.gain(0.85);
+      s.connect(bp); bp.connect(g);
+      s.connect(rumble); rumble.connect(rg); rg.connect(g);
+      g.connect(pan);
+      s.start(t, Math.random()); s.stop(t + dur + 0.2);
+      // distant turbine whine doppler
+      const o = c.createOscillator(), og = this.gain(0);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(420, t);
+      o.frequency.exponentialRampToValueAtTime(165, t + dur);
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.linearRampToValueAtTime(0.012, t + dur * 0.42);
+      og.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(og); og.connect(pan);
+      o.start(t); o.stop(t + dur + 0.1);
+    }
   }
   _gull() {
     const t = this.c.currentTime + 0.05, n = 2 + Math.floor(Math.random() * 3), bp = this.mk('bandpass', 2200, 1.5); bp.connect(this.space.birds.pan);

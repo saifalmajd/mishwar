@@ -669,6 +669,20 @@ export function makePeople(THREE, scene, graph, opts = {}) {
       return d>0 && d<range+0.6 && Math.abs(dx*fz-dz*fx)<1.55;
     });
   }
+  function hitCar(x, z, r = 1.65) {
+    let hit = 0;
+    const r2 = r * r;
+    for (let i = 0; i < people.length; i++) {
+      const p = people[i];
+      if (p.hidden || p.vendor) continue;
+      const dx = p.px - x, dz = p.pz - z;
+      if (dx * dx + dz * dz < r2) {
+        hide(p);
+        hit++;
+      }
+    }
+    return hit;
+  }
 
   function setDensity(n) {
     // n <= 4: a multiplier of the default 130 people (the settings slider); otherwise an absolute head count
@@ -702,7 +716,7 @@ export function makePeople(THREE, scene, graph, opts = {}) {
   }
 
   return {
-    update, ahead, setDensity, setTrafficProbe, stats, dispose,
+    update, ahead, hitCar, setDensity, setTrafficProbe, stats, dispose,
     // position [x, z, yaw] of the first person in a state ('waiting' | 'crossing' | 'vendor' | 'elder' | 'child'), or null
     find(what) {
       for (const p of people) {

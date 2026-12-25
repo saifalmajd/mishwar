@@ -1,0 +1,93 @@
+// Live online Arabic & Palestinian radio player for mishwar.
+// Streams come from public HTTPS Icecast/Shoutcast endpoints (verified via radio-browser.info).
+
+export const RADIO_STATIONS = [
+  { id: 'off', name: 'Off', ar: 'متوقف', url: null },
+  { id: 'gaza', name: 'Gaza Radio 106.3 FM', ar: 'راديو غزة ١٠٦.٣', url: 'https://c2.radioboss.fm:8961/stream' },
+  { id: 'ajyal', name: 'Ajyal Palestine', ar: 'أجيال فلسطين', url: 'https://streamer.mada.ps:8208/ajyal' },
+  { id: 'raya', name: 'Raya FM', ar: 'راية إف إم', url: 'https://rstream.hadara.ps/proxy/raya/stream' },
+  { id: 'alhara', name: 'Radio alHara', ar: 'راديو الحارة', url: 'https://stream.radioalhara.net/ra' },
+  { id: 'fairuz', name: 'Fairuz', ar: 'فيروز', url: 'https://stream.zeno.fm/xkhnk4vee18uv' },
+  { id: 'omkalthom', name: 'Umm Kulthum', ar: 'أم كلثوم', url: 'https://stream.zeno.fm/zsgrfxg71s8uv' },
+  { id: 'tarab', name: 'Sawt El Ghad · Tarab', ar: 'صوت الغد · طرب', url: 'https://sawtelghad.org:7007/;' },
+  { id: 'quran', name: 'Quran Radio', ar: 'إذاعة القرآن الكريم', url: 'https://live.atyaf.co/listen/shabab/stream' },
+];
+
+export class LiveRadio {
+  constructor() {
+    this.el = new Audio();
+    this.el.preload = 'none';
+    this.stationId = 'off';
+    this.volume = 0.8;
+    this.muted = false;
+    this.status = 'idle'; // idle | loading | playing | error
+    this.listeners = new Set();
+
+    const emit = (st) => {
+      this.status = st;
+      this.listeners.forEach((fn) => { try { fn(st, this.current()); } catch { /* ignore */ } });
+    };
+    this.el.addEventListener('playing', () => emit('playing'));
+    this.el.addEventListener('waiting', () => { if (this.stationId !== 'off') emit('loading'); });
+    this.el.addEventListener('error', () => { if (this.stationId !== 'off') emit('error'); });
+    this.el.addEventListener('pause', () => { if (this.stationId === 'off') emit('idle'); });
+  }
+
+  onStatus(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  current() { return RADIO_STATIONS.find((s) => s.id === this.stationId) || RADIO_STATIONS[0]; }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.8));
+    this.el.volume = this.muted ? 0 : this.volume;
+  }
+
+  setMuted(m) {
+    this.muted = !!m;
+    this.el.muted = this.muted;
+    this.el.volume = this.muted ? 0 : this.volume;
+  }
+
+  play(id) {
+    this.stationId = id || 'off';
+    const st = this.current();
+    if (!st || !st.url) {
+      this.stop();
+      return st;
+    }
+    try {
+      this.el.pause();
+      this.el.src = st.url;
+      this.el.volume = this.muted ? 0 : this.volume;
+      this.el.muted = this.muted;
+      this.status = 'loading';
+      this.listeners.forEach((fn) => { try { fn('loading', st); } catch { /* ignore */ } });
+      const p = this.el.play();
+      if (p && p.catch) p.catch(() => {
+        this.status = 'error';
+        this.listeners.forEach((fn) => { try { fn('error', st); } catch { /* ignore */ } });
+      });
+    } catch {
+      this.status = 'error';
+      this.listeners.forEach((fn) => { try { fn('error', st); } catch { /* ignore */ } });
+    }
+    return st;
+  }
+
+  next() {
+    const idx = RADIO_STATIONS.findIndex((s) => s.id === this.stationId);
+    const nextSt = RADIO_STATIONS[(idx + 1) % RADIO_STATIONS.length];
+    return this.play(nextSt.id);
+  }
+
+  stop() {
+    this.stationId = 'off';
+    try {
+      this.el.pause();
+      this.el.removeAttribute('src');
+      this.el.load();
+    } catch { /* ignore */ }
+    this.status = 'idle';
+    this.listeners.forEach((fn) => { try { fn('idle', RADIO_STATIONS[0]); } catch { /* ignore */ } });
+  }
+}
+

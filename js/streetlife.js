@@ -262,7 +262,7 @@ export function buildStreetLife(THREE, ctx) {
   safe('roofs', () => {
     const cand = binfo.filter((b) => b.ar > 60 && b.h < 60 && b.p.length >= 3);
     const M = Math.max(1, cand.length), pr = (cap, base) => Math.min(base, (cap / M) * 1.15);
-    const pc = pr(240, 0.2), pd = pr(500, 0.45), pa = pr(250, 0.3), pl = pr(150, 0.12), pf = pr(230, 0.3), pu = 0.6;
+    const pc = pr(240, 0.2), pd = pr(500, 0.45), pa = pr(250, 0.3), pl = pr(150, 0.12), pf = pr(45, 0.05), pu = 0.6;
     let nC = 0, nD = 0, nA = 0, nL = 0, nF = 0, nR = 0;
     const spot = (b, m = 1.2) => { const bb = b.bb; for (let k = 0; k < 12; k++) { const x = R(bb[0], bb[2]), z = R(bb[1], bb[3]); if (pip(b.p, x, z) && edgeD(b.p, x, z) >= m) return [x, z]; } return null; };
     const pigeon = (bd, F, x, y, z, yaw) => {
@@ -310,7 +310,7 @@ export function buildStreetLife(THREE, ctx) {
       if (nD < 500 && chance(pd)) for (let k = 0; k < 1 + ((rnd() * 2.2) | 0); k++) { const s = spot(b, 1.3); if (s) { dish(bd, s[0], y, s[1]); nD++; } }
       if (nA < 250 && chance(pa)) { const s = spot(b, 1.3); if (s) { antenna(bd, s[0], y, s[1], R(0, TAU)); nA++; } }
       if (nL < 150 && chance(pl)) { const s = spot(b, 1.5); if (s) { const a = R(0, TAU), len = R(3, 5), e = [s[0] + Math.cos(a) * len, s[1] + Math.sin(a) * len]; if (pip(b.p, e[0], e[1]) && edgeD(b.p, e[0], e[1]) > 1.2) { laundry(bd, s, e, y + 1.9, 0.12, true); nL++; } } }
-      if (nF < 230 && chance(pf)) for (let k = 0; k < (chance(0.3) ? 2 : 1); k++) {
+      if (nF < 45 && chance(pf)) for (let k = 0; k < 1; k++) {
         const s = spot(b, 1.5); if (!s) continue;
         const big = b.h > 9 && chance(0.45), ph = big ? R(5, 7) : R(3.2, 4), w = big ? R(3, 4.4) : R(1.7, 2.6), rdd = roadAt(s[0], s[1]);
         let a = R(0, TAU); if (rdd) a = Math.atan2(rdd.s.bz - rdd.s.az, rdd.s.bx - rdd.s.ax) + (chance(0.5) ? 0 : PI);
@@ -339,7 +339,7 @@ export function buildStreetLife(THREE, ctx) {
   safe('acrossStreets', () => {
     let nLine = 0, nBun = 0, nLan = 0;
     const lenTot = roads.filter((r) => r.w < 14).reduce((a, r) => a + roadLen(r), 0) || 1;
-    const pL = clamp((110 * 70) / lenTot, 0.05, 0.6), pB = clamp((320 * 90) / lenTot, 0.05, 0.85);
+    const pL = clamp((110 * 70) / lenTot, 0.05, 0.6), pB = clamp((90 * 90) / lenTot, 0.02, 0.22);
     for (const r of roads) {
       if (r.w >= 14) continue;
       walkRoad(r, () => R(28, 80), (x, z, tx, tz) => {
@@ -359,12 +359,12 @@ export function buildStreetLife(THREE, ctx) {
           const items = 3 + ((rnd() * 5) | 0), dx = Bp[0] - A[0], dz = Bp[1] - A[1], yaw = Math.atan2(dx, dz);
           for (let i = 0; i < items; i++) { const t = (i + 0.7) / (items + 0.4), iy = y - Math.sin(t * PI) * 0.35, kind = (rnd() * 4) | 0, w = [0.42, 0.32, 0.5, 0.8][kind], h = [0.6, 0.8, 0.8, 1.0][kind]; box(bd, null, A[0] + dx * t, iy - h / 2, A[1] + dz * t, 0.02, h, w, pick(CLOTHES), 0, yaw, 0); }
           nLine++; count('alleyLaundry');
-        } else if (mode >= pL && nBun < 360 && hMin > 6.5 && r.w >= 5) {
+        } else if (mode >= pL && nBun < 90 && hMin > 6.5 && r.w >= 5) {
           const y = clamp(hMin - 2.2, 5.0, 6.3), len = dist2(A[0], A[1], Bp[0], Bp[1]), dx = Bp[0] - A[0], dz = Bp[1] - A[1], sag = 0.45 + len * 0.02, ux = dx / len, uz = dz / len;
           const P3 = (t) => [A[0] + dx * t, y - Math.sin(t * PI) * sag, A[1] + dz * t];
           for (let i = 0; i < 8; i++) seg3(bd, null, P3(i / 8), P3((i + 1) / 8), 0.015, 0x2a2a2e);
-          const kindR = rnd(), lantern = kindR > 0.8 && nLan < 26;
-          if (kindR < 0.62) { // strung Palestinian flags
+          const kindR = rnd(), lantern = kindR > 0.55 && nLan < 28;
+          if (kindR < 0.22) { // occasional strung Palestinian flags
             const n = Math.max(5, Math.floor(len / 1.15)), ph = R(0, 6);
             for (let i = 0; i < n; i++) { const t0 = (i + 0.08) / n, p0 = P3(t0); vflag(bd, p0[0], p0[1] - 0.02, p0[2], ux, uz, (len / n) * 0.82, 0.42, ph + i, 0.035, 2); }
           } else if (kindR < 0.62) { // pennants in the Palestinian colours
@@ -403,16 +403,15 @@ export function buildStreetLife(THREE, ctx) {
 
   /* ---------- street flags on poles ---------- */
   safe('streetFlags', () => {
-    const rs = roads.filter((r) => r.w >= 6), tot = rs.reduce((a, r) => a + roadLen(r), 0) || 1, p = clamp((1500 * 45) / tot, 0.2, 0.95);
+    const rs = roads.filter((r) => r.w >= 8), tot = rs.reduce((a, r) => a + roadLen(r), 0) || 1, p = clamp((140 * 45) / tot, 0.03, 0.14);
     let n = 0;
-    for (const r of rs) walkRoad(r, () => R(28, 60), (x, z, tx, tz) => {
-      if (n >= 1500 || !chance(p)) return;
+    for (const r of rs) walkRoad(r, () => R(65, 130), (x, z, tx, tz) => {
+      if (n >= 140 || !chance(p)) return;
       const side = chance(0.5) ? 1 : -1, off = r.w / 2 + 1.9, px = x - tz * off * side, pz = z + tx * off * side;
       if (!free(px, pz, 0.8, 1.2)) return;
       cyl5(B(px, pz), null, px, 3.8 + SY, pz, 0.1, 7.6, 0.1, 0x9aa0a6);
-      const big = chance(0.4), w = big ? 3.2 : 2.3; sph(B(px, pz), null, px, 7.65 + SY, pz, 0.2, 0.2, 0.2, 0xd9b04a);
+      const big = chance(0.3), w = big ? 2.8 : 2.1; sph(B(px, pz), null, px, 7.65 + SY, pz, 0.2, 0.2, 0.2, 0xd9b04a);
       addFlag(px, 7.5 + SY, pz, tz * side, -tx * side, w, w / 1.7, { fg: 0.12, A: 0.14 });
-      if (chance(0.7)) { const w2 = R(1.3, 1.7), y2 = R(4.4, 5.2) + SY; seg3(B(px, pz), null, [px, y2, pz], [px - tz * side * (w2 + 0.1), y2 + 0.04, pz + tx * side * (w2 + 0.1)], 0.035, 0x9aa0a6); addFlag(px, y2, pz, -tz * side, tx * side, w2, w2 / 1.62, { fg: 0.12, A: 0.1 }); n++; }
       n++; sites.flag.push([px, 7, pz]);
     });
     count('streetFlags', n);
@@ -711,21 +710,20 @@ export function buildStreetLife(THREE, ctx) {
     count('gazaStalls', nG); stats.gazaKinds = kinds; count('cats', nCat);
   });
 
-  /* ---------- 6c. balcony and facade flags: ~75% Palestine, ~25% countries that stand with Palestine ----------
-     Dense on purpose: almost every street-facing wall near a road carries 1-4 flags between the shop sign line and the 3rd floor.
-     60% are blades that stick out of the wall (they face the driver head-on), the rest hang over balcony rails. */
+  /* ---------- 6c. balcony and facade flags (tasteful, sparse) ---------- */
   safe('balconies', () => {
-    const cand = edges.concat(edgesW).filter((e) => e.b.h >= 4.2 && e.L >= 3.4);
+    const cand = edges.concat(edgesW).filter((e) => e.b.h >= 4.2 && e.L >= 4.5);
     let nB = 0, nBan = 0, nFor = 0;
     for (const e of cand) {
-      if (!chance(e.wide ? (e.L > 12 ? (e.gap < 16 ? 0.6 : 0.4) : e.gap < 12 ? 0.25 : 0.1) : e.L > 6 ? 0.92 : 0.6)) continue;
+      if (nB >= 220) break;
+      if (!chance(e.wide ? 0.05 : 0.09)) continue;
       const floors = Math.max(1, e.b.floors || Math.round(e.b.h / 3.1)), fh = clamp(e.b.h / floors, 2.8, 3.6), kMax = Math.min(2, floors - 1);
       const bd = B(e.mx, e.mz), ux = e.nz, uz = -e.nx, dir = ux * e.tx + uz * e.tz;
-      if (e.b.h >= 12 && nBan < 90 && chance(0.06)) { // giant banner hung from the roof edge
-        const w = Math.min(R(4, 6.5), e.b.h - 4), h = R(1.8, 2.8), t = R(0.5, Math.max(0.6, e.L - h - 0.5)), [x, z] = onEdge(e, dir > 0 ? t : t + h, 0.34), top = e.b.h - 0.35;
-        if (!bldAt(x + e.nx * 0.3, z + e.nz * 0.3, 0) && e.L > h + 1) { const F = frame(x, top, z, e.yaw); box(bd, F, dir > 0 ? h / 2 : -h / 2, 0.02, 0, h + 0.2, 0.05, 0.06, 0x7a7770); addFlag(x, top, z, ux, uz, w, h, { vert: true, cell: chance(0.88) ? 0 : pickFlag(1), A: 0.05, dr: 0 }); nBan++; nB++; continue; }
+      if (e.b.h >= 14 && nBan < 14 && chance(0.04)) { // occasional large roof banner
+        const w = Math.min(R(3.6, 5.2), e.b.h - 4), h = R(1.6, 2.4), t = R(0.5, Math.max(0.6, e.L - h - 0.5)), [x, z] = onEdge(e, dir > 0 ? t : t + h, 0.34), top = e.b.h - 0.35;
+        if (!bldAt(x + e.nx * 0.3, z + e.nz * 0.3, 0) && e.L > h + 1) { const F = frame(x, top, z, e.yaw); box(bd, F, dir > 0 ? h / 2 : -h / 2, 0.02, 0, h + 0.2, 0.05, 0.06, 0x7a7770); addFlag(x, top, z, ux, uz, w, h, { vert: true, cell: chance(0.9) ? 0 : pickFlag(1), A: 0.05, dr: 0 }); nBan++; nB++; continue; }
       }
-      const n = e.wide ? 1 + (e.L > 14 ? 1 : 0) : 1 + (e.L > 9 ? 1 : 0) + (e.L > 18 ? 1 : 0) + (e.L > 30 ? 1 : 0), used = [];
+      const n = 1, used = [];
       for (let q = 0; q < n; q++) {
         const mode = rnd(), blade = e.wide || mode < 0.6, rail = !blade && mode < 0.86, w = e.wide ? R(2.2, 3.0) : blade ? R(1.55, 2.3) : R(1.7, 2.5), span = blade ? 0.3 : w;
         if (e.L < span + 0.9) continue;

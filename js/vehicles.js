@@ -172,8 +172,8 @@ export function makeVehicle(THREE, kind, color) {
   group.userData.wheels = wheels;
   group.userData.tris = kit.tris;
   // per-vehicle lights: setBrake(true) lights the tail lamps, setNight(f) switches head lamps (0..1)
-  group.userData.setBrake = (on) => { tail.emissiveIntensity = on ? 2.4 : 0.3; };
-  group.userData.setNight = (f) => { head.emissiveIntensity = 0.25 + f * 2.2; tail.emissiveIntensity = Math.max(tail.emissiveIntensity, 0.3 + f * 0.6); };
+  group.userData.setBrake = (on) => { tail.emissiveIntensity = on ? 2.6 : 0.85; };
+  group.userData.setNight = (f) => { head.emissiveIntensity = 0.85 + f * 2.4; tail.emissiveIntensity = Math.max(tail.emissiveIntensity, 0.85 + f * 0.7); };
   return group;
 }
 

@@ -287,23 +287,22 @@ export function buildKit(T, S, hi) {
   if (S.head) {
     const h = S.head;
     for (const sg of [1, -1]) {
-      if (hi) onSkin('trim', SPH(), sg * h.x, h.y, 1, h.rx + 0.015, h.ry + 0.012, 0.08, 0.022);
-      onSkin('head', SPH(), sg * h.x, h.y, 1, h.rx, h.ry, 0.08, 0.04);
-      if (h.drl && hi) onSkin('drl', SPH(), sg * h.x, h.y + h.ry * 0.55, 1, h.rx * 0.92, h.ry * 0.17, 0.08, 0.045);
-      if (hi) onSkin('liner', SPH(12), sg * (h.x + h.rx * 0.15), h.y - h.ry * 0.15, 1, h.rx * 0.32, h.ry * 0.55, 0.07, 0.03);
+      if (hi) onSkin('trim', SPH(), sg * h.x, h.y, 1, h.rx + 0.015, h.ry + 0.012, 0.08, 0.025);
+      onSkin('head', SPH(), sg * h.x, h.y, 1, h.rx, h.ry, 0.08, 0.055);
+      if (h.drl && hi) onSkin('drl', SPH(), sg * h.x, h.y + h.ry * 0.55, 1, h.rx * 0.92, h.ry * 0.17, 0.08, 0.062);
     }
   }
   if (S.grille) {
     const g = S.grille;
-    onSkin('grille', rbox(T, 1, 1, 1, 0.1, 2), 0, g.y, 1, g.gx, (g.y1 - g.y0) / 2, 0.05, 0.02);
+    onSkin('grille', rbox(T, 1, 1, 1, 0.1, 2), 0, g.y, 1, g.gx, (g.y1 - g.y0) / 2, 0.05, 0.032);
   }
   if (S.tail) {
     const t = S.tail;
     for (const sg of [1, -1]) {
-      if (hi) { onSkin('tail', SPH(), sg * (t.x + 0.04), t.y, -1, t.rx * 0.82, t.ry, 0.05, 0.016); onSkin('drl', SPH(12), sg * (t.x + 0.1), t.y + t.ry * 0.5, -1, t.rx * 0.3, t.ry * 0.12, 0.05, 0.02); }
-      else onSkin('tail', SPH(), sg * t.x, t.y, -1, t.rx, t.ry, 0.05, 0.016);
+      if (hi) { onSkin('tail', SPH(), sg * (t.x + 0.04), t.y, -1, t.rx * 0.82, t.ry, 0.05, 0.036); onSkin('drl', SPH(12), sg * (t.x + 0.1), t.y + t.ry * 0.5, -1, t.rx * 0.3, t.ry * 0.12, 0.05, 0.042); }
+      else onSkin('tail', SPH(), sg * t.x, t.y, -1, t.rx, t.ry, 0.05, 0.036);
     }
-    if (t.bar) onSkin('tail', rbox(T, 1, 1, 1, 0.1, 2), 0, t.y, -1, t.bar, t.ry * 0.28, 0.04, 0.012);
+    if (t.bar) onSkin('tail', rbox(T, 1, 1, 1, 0.1, 2), 0, t.y, -1, t.bar, t.ry * 0.28, 0.04, 0.028);
   }
   if (S.fog && hi) {
     const f = S.fog;
@@ -362,8 +361,8 @@ export function buildKit(T, S, hi) {
 
   // ---- bumper lip, plates, exhaust
   const plateG = (z, rear, y, w = 0.5, h = 0.115) => {
-    C.add('liner', rbox(T, w + 0.03, h + 0.03, 0.012, 0.004), 0, y, z + (rear ? -0.004 : 0.004));
-    C.add('plate', new T.PlaneGeometry(w, h).rotateY(rear ? Math.PI : 0), 0, y, z + (rear ? -0.011 : 0.011));
+    C.add('liner', rbox(T, w + 0.03, h + 0.03, 0.016, 0.004), 0, y, z + (rear ? -0.024 : 0.024));
+    C.add('plate', new T.PlaneGeometry(w, h).rotateY(rear ? Math.PI : 0), 0, y, z + (rear ? -0.038 : 0.038));
   };
   if (S.plate) { plateG(zRear, true, S.plate.yR, S.plate.w); plateG(zEnd, false, S.plate.yF, S.plate.w); }
   for (const ex of S.exhaust || []) {
@@ -455,7 +454,79 @@ function textures(T) {
     g.fillText('٤ ٧ ٢ ١', 150, 34); g.font = 'bold 15px sans-serif'; g.fillStyle = '#f1efe6'; g.fillText('غزة', 21, 32);
   });
   const taxi = mk(128, 48, (g, w, h) => { g.fillStyle = '#fff3c4'; g.fillRect(0, 0, w, h); g.fillStyle = '#17171a'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('تاكسي', w / 2, h / 2 + 2); });
-  TEX = { grille, plate, taxi };
+  // Fluted glass headlight lens texture (classic Bosch/Hella 80s-90s Mercedes look)
+  const headLens = mk(128, 64, (g, w, h) => {
+    g.fillStyle = '#c8d6e2'; g.fillRect(0, 0, w, h);
+    const rg = g.createRadialGradient(w * 0.48, h * 0.52, 4, w * 0.5, h * 0.5, w * 0.48);
+    rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.35, '#e8f1f8'); rg.addColorStop(1, '#98a8b6');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 2, h);
+    g.strokeStyle = 'rgba(50,60,70,0.35)'; g.lineWidth = 2; g.strokeRect(2, 2, w - 4, h - 4);
+  });
+  // Ribbed W124 horizontal louver taillight texture
+  const tailRib = mk(128, 64, (g, w, h) => {
+    g.fillStyle = '#991010'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) {
+      g.fillStyle = 'rgba(255,60,30,0.55)'; g.fillRect(0, y, w, 4);
+      g.fillStyle = 'rgba(40,0,0,0.45)'; g.fillRect(0, y + 4, w, 4);
+    }
+  });
+  // Subtle metallic clearcoat micro-flake normal/bump texture
+  const flake = mk(256, 256, (g, w, h) => {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+    let sd = 1337; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 18000; i++) {
+      const v = Math.floor(110 + r() * 38);
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(r() * w, r() * h, 1.5, 1.5);
+    }
+  });
+  flake.wrapS = flake.wrapT = T.RepeatWrapping; flake.repeat.set(8, 8);
+  // Soft radial/rounded-box ground ambient occlusion contact shadow
+  const aoShadow = mk(256, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.save();
+    g.translate(w / 2, h / 2);
+    g.scale(1, 2.05);
+    const gr = g.createRadialGradient(0, 0, 18, 0, 0, 118);
+    gr.addColorStop(0, 'rgba(0,0,0,0.88)');
+    gr.addColorStop(0.55, 'rgba(0,0,0,0.62)');
+    gr.addColorStop(0.82, 'rgba(0,0,0,0.22)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(0, 0, 118, 0, Math.PI * 2); g.fill();
+    g.restore();
+    // darker tight contact patches under each wheel
+    for (const [wx, wy] of [[54, 108], [202, 108], [54, 392], [202, 392]]) {
+      const wg = g.createRadialGradient(wx, wy, 4, wx, wy, 36);
+      wg.addColorStop(0, 'rgba(0,0,0,0.92)'); wg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = wg; g.beginPath(); g.arc(wx, wy, 36, 0, Math.PI * 2); g.fill();
+    }
+  });
+  // Soft radial headlight flare sprite
+  const flare = mk(128, 128, (g, w, h) => {
+    const gr = g.createRadialGradient(64, 64, 2, 64, 64, 60);
+    gr.addColorStop(0, 'rgba(255,250,235,1)');
+    gr.addColorStop(0.25, 'rgba(255,235,180,0.65)');
+    gr.addColorStop(0.6, 'rgba(255,210,120,0.16)');
+    gr.addColorStop(1, 'rgba(255,200,100,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  // Cross-drilled ventilated brake disc texture
+  const discTex = mk(128, 128, (g, w, h) => {
+    g.fillStyle = '#5a5e63'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(200,205,210,0.28)'; g.lineWidth = 2;
+    for (let r = 24; r < 60; r += 4) { g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.stroke(); }
+    g.fillStyle = '#1b1d20';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      for (const rr of [34, 46, 56]) {
+        g.beginPath(); g.arc(64 + Math.cos(a + rr * 0.015) * rr, 64 + Math.sin(a + rr * 0.015) * rr, 2.1, 0, Math.PI * 2); g.fill();
+      }
+    }
+  });
+  TEX = { grille, plate, taxi, headLens, tailRib, flake, aoShadow, flare, discTex };
   return TEX;
 }
 
@@ -490,22 +561,27 @@ export function sharedMats(T) {
   if (SHARED) return SHARED;
   const tx = textures(T), S = (o) => new T.MeshStandardMaterial(o);
   SHARED = {
-    glass: new T.MeshPhysicalMaterial({ color: 0x0b141a, roughness: 0.04, metalness: 0, envMapIntensity: 3, clearcoat: 1, clearcoatRoughness: 0.02 }),
-    liner: S({ color: 0x0b0b0d, roughness: 0.92 }),
-    trim: S({ color: 0x1b1c20, roughness: 0.55 }),
-    chrome: S({ color: 0xe2e5ea, roughness: 0.12, metalness: 1, envMapIntensity: 1.4 }),
-    rimM: S({ color: 0xcfd3d8, roughness: 0.26, metalness: 0.95, side: T.DoubleSide, envMapIntensity: 1.2 }),
-    disc: S({ color: 0x5d6065, roughness: 0.45, metalness: 0.8, side: T.DoubleSide }),
-    tyre: S({ color: 0x0e0e10, roughness: 0.93 }),
-    caliperR: S({ color: 0xc2151b, roughness: 0.4 }),
-    caliperL: S({ color: 0xc2151b, roughness: 0.4 }),
-    interior: S({ color: 0x1d1e22, roughness: 0.85 }),
-    grille: S({ color: 0xffffff, map: tx.grille, roughness: 0.5, metalness: 0.2 }),
-    plate: S({ color: 0xffffff, map: tx.plate, roughness: 0.5 }),
-    drl: S({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.3 }),
-    sign: S({ color: 0xffffff, map: tx.taxi, emissive: 0xffffff, emissiveMap: tx.taxi, emissiveIntensity: 0.45, roughness: 0.4 }),
-    head: S({ color: 0xc9d3dc, emissive: 0xfff2c4, emissiveIntensity: 0.25, roughness: 0.1, metalness: 0.3 }),
-    tail: S({ color: 0x7a0c0c, emissive: 0xff1a10, emissiveIntensity: 0.3, roughness: 0.2 }),
+    glass: new T.MeshPhysicalMaterial({ color: 0x16242f, roughness: 0.06, metalness: 0.12, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: 0.03 }),
+    liner: S({ color: 0x22252b, roughness: 0.85 }),
+    trim: S({ color: 0x353a42, roughness: 0.52 }),
+    chrome: S({ color: 0xe6eaf0, roughness: 0.14, metalness: 0.92, envMapIntensity: 1.5 }),
+    rimM: S({ color: 0xd4d9df, roughness: 0.24, metalness: 0.88, side: T.DoubleSide, envMapIntensity: 1.3 }),
+    disc: S({ color: 0x8b9096, map: tx.discTex, roughness: 0.34, metalness: 0.85, side: T.DoubleSide }),
+    tyre: S({ color: 0x1f2126, roughness: 0.86, metalness: 0.04 }),
+    caliperR: S({ color: 0xc81b21, roughness: 0.32, metalness: 0.35 }),
+    caliperL: S({ color: 0xc81b21, roughness: 0.32, metalness: 0.35 }),
+    interior: S({ color: 0x4b4036, roughness: 0.8 }),
+    grille: S({ color: 0xffffff, map: tx.grille, roughness: 0.45, metalness: 0.2 }),
+    plate: S({ color: 0xffffff, map: tx.plate, roughness: 0.45 }),
+    drl: S({ color: 0xfff8e6, emissive: 0xfff4d0, emissiveIntensity: 1.1, roughness: 0.2 }),
+    sign: S({ color: 0xffffff, map: tx.taxi, emissive: 0xffffff, emissiveMap: tx.taxi, emissiveIntensity: 0.65, roughness: 0.35 }),
+    head: S({ color: 0xf2f7fc, emissive: 0xfff1c4, emissiveIntensity: 0.95, roughness: 0.1, metalness: 0.15 }),
+    tail: S({ color: 0xc41a1a, emissive: 0xff2214, emissiveIntensity: 0.9, roughness: 0.2 }),
+    amber: S({ color: 0xf08214, emissive: 0xff941a, emissiveIntensity: 0.95, roughness: 0.18 }),
+    reverse: S({ color: 0xf5f5f2, emissive: 0xfff8e6, emissiveIntensity: 0.65, roughness: 0.15 }),
+    cladding: S({ color: 0x62666b, roughness: 0.48, metalness: 0.35 }),
+    wood: S({ color: 0x6e3718, roughness: 0.28, metalness: 0.08 }),
+    grilleChrome: S({ color: 0xedf2f7, roughness: 0.12, metalness: 0.92, envMapIntensity: 1.6 }),
   };
   for (const k in SHARED) SHARED[k].shadowSide = T.DoubleSide;
   return SHARED;
@@ -540,7 +616,144 @@ export function assemble(T, kit, mats) {
   return { group, wheels, steer };
 }
 
-// ---------------------------------------------------------------- the hero: sporty compact coupe / hatch
+// ---------------------------------------------------------------- the hero: classic 1980s/1990s Mercedes-Benz W124 sedan
+export const MERC_CLASSIC = {
+  name: 'merc_classic', nexp: 5.2, rc: 0.055, crown: 0.025, hbf: 0.89, bow: 0.012, bumper: 0.52, bumperK: 2,
+  // Classic muscular 3-box W124 silhouette: long flat hood, upright front nose, tall straight tail
+  body: [
+    [-2.42, 0.72, 0.34, 0.80, 0.0],
+    [-2.39, 0.81, 0.26, 0.87, 0.0],
+    [-2.32, 0.86, 0.22, 0.91, 0.01],
+    [-2.10, 0.885, 0.20, 0.935, 0.015],
+    [-1.65, 0.895, 0.20, 0.94, 0.018],
+    [-1.25, 0.90, 0.20, 0.94, 0.018],
+    [-0.40, 0.90, 0.20, 0.935, 0.018],
+    [0.50, 0.90, 0.20, 0.925, 0.018],
+    [1.10, 0.895, 0.20, 0.905, 0.016],
+    [1.82, 0.88, 0.20, 0.875, 0.012],
+    [2.16, 0.86, 0.22, 0.85, 0.008],
+    [2.32, 0.83, 0.25, 0.825, 0.004],
+    [2.39, 0.79, 0.28, 0.80, 0.0],
+    [2.42, 0.73, 0.32, 0.76, 0.0],
+  ],
+  // Classic tall, upright boxy cabin with crisp C-pillar
+  gh: [
+    [-1.64, 0.93, 0.89],
+    [-1.46, 1.09, 0.85],
+    [-1.24, 1.31, 0.80],
+    [-0.98, 1.425, 0.77],
+    [-0.45, 1.455, 0.76],
+    [0.12, 1.445, 0.76],
+    [0.36, 1.39, 0.78],
+    [0.64, 1.18, 0.83],
+    [0.88, 0.97, 0.88],
+    [1.00, 0.90, 0.90],
+  ],
+  ws: [0.22, 0.96], rg: [-1.58, -1.04], side: [-1.36, 0.78], pill: [[-0.36, -0.24], [-1.06, -0.95]],
+  cabin: { z: [-1.42, 0.74], x: 0.74 },
+  wheels: { R: 0.34, w: 0.225, tx: 0.785, zf: 1.48, zr: -1.32, rimFrac: 0.68, style: 'alloy10' },
+  plate: { yR: 0.56, yF: 0.38, w: 0.50 },
+  exhaust: [{ x: -0.46, y: 0.29 }, { x: -0.34, y: 0.29 }],
+  lines: { z: [0.76, -0.30, -1.06], y0: 0.36, y1: 0.90, sill: [-0.88, 1.02] },
+  handles: [[0.32, 0.85], [-0.54, 0.855]],
+  mirror: { x: 0.98, y: 0.96, z: 0.66 },
+  antenna: [-0.66, -1.78], wipers: 0.92,
+  interior: { floor: 0.39, zc: -0.32, dashY: 0.76, dashZ: 0.62, seatZ: -0.10 },
+  extras(T, C, { rbox, xAt, roofY, bp }) {
+    // --- Flush lower two-tone Sacco door cladding + chrome waist strip ONLY between the wheel arches ---
+    const doorZ0 = -0.82, doorZ1 = 0.98, doorZc = (doorZ0 + doorZ1) / 2, doorLen = doorZ1 - doorZ0;
+    for (const sg of [1, -1]) {
+      const xSide = xAt(doorZc, 0.45);
+      C.add('cladding', rbox(T, 0.024, 0.22, doorLen, 0.008), sg * (xSide + 0.004), 0.42, doorZc);
+      C.add('chrome', rbox(T, 0.016, 0.018, doorLen + 0.02, 0.004), sg * (xSide + 0.012), 0.535, doorZc);
+      // Chrome lower window beltline strip hugging the door top edge
+      const xTop = xAt(doorZc, 0.89);
+      C.add('chrome', rbox(T, 0.014, 0.016, 2.18, 0.004), sg * (xTop + 0.006), 0.905, -0.26);
+      // Small flush amber fender side repeater
+      C.add('amber', rbox(T, 0.012, 0.026, 0.068, 0.005), sg * (xAt(1.06, 0.68) + 0.005), 0.68, 1.06);
+    }
+
+    // --- Sculpted classic W124 wrap-around front bumper + chrome impact strip + lower air dam ---
+    C.add('trim', rbox(T, 1.72, 0.175, 0.22, 0.032), 0, 0.34, 2.355);
+    for (const sg of [1, -1]) {
+      C.add('trim', rbox(T, 0.08, 0.165, 0.56, 0.02), sg * 0.855, 0.34, 2.10);
+      // Chrome bumper corner strip
+      C.add('chrome', rbox(T, 0.022, 0.024, 0.52, 0.005), sg * 0.888, 0.39, 2.11);
+    }
+    C.add('chrome', rbox(T, 1.66, 0.024, 0.035, 0.006), 0, 0.39, 2.462);
+    // Lower front grille intake + fog lamp recesses
+    C.add('liner', rbox(T, 1.02, 0.075, 0.035, 0.008), 0, 0.285, 2.455);
+    for (const sg of [1, -1]) {
+      C.add('liner', rbox(T, 0.20, 0.068, 0.03, 0.006), sg * 0.65, 0.285, 2.455);
+      C.add('drl', rbox(T, 0.15, 0.048, 0.018, 0.004), sg * 0.65, 0.285, 2.465);
+    }
+
+    // --- Classic upright W124 chrome slatted grille (proud of nose face z=2.42) ---
+    const gz = 2.432;
+    C.add('grilleChrome', rbox(T, 0.68, 0.275, 0.04, 0.012), 0, 0.60, gz);
+    C.add('liner', rbox(T, 0.61, 0.22, 0.025, 0.006), 0, 0.60, gz + 0.018);
+    // Center vertical chrome spine
+    C.add('grilleChrome', rbox(T, 0.024, 0.23, 0.018, 0.004), 0, 0.60, gz + 0.032);
+    // 5 horizontal classic chrome slats
+    for (let i = 0; i < 5; i++) {
+      const sy = 0.51 + i * 0.045;
+      C.add('grilleChrome', rbox(T, 0.61, 0.012, 0.016, 0.003), 0, sy, gz + 0.03);
+    }
+
+    // --- Iconic upright 3-pointed hood star ornament seated EXACTLY on the front hood crest ---
+    const starZ = 2.26, starY = bp(starZ).yt + 0.004;
+    C.add('chrome', new T.CylinderGeometry(0.02, 0.025, 0.014, 12), 0, starY + 0.004, starZ);
+    C.add('chrome', new T.CylinderGeometry(0.005, 0.007, 0.052, 8), 0, starY + 0.032, starZ);
+    C.add('chrome', new T.TorusGeometry(0.042, 0.0055, 8, 22), 0, starY + 0.095, starZ);
+    for (let k = 0; k < 3; k++) {
+      const a = k * (Math.PI * 2 / 3);
+      const sp = new T.CylinderGeometry(0.003, 0.0048, 0.04, 6).translate(0, 0.02, 0);
+      C.add('chrome', sp, 0, starY + 0.095, starZ, 0, 0, a);
+    }
+
+    // --- Classic wide rectangular glass headlights + wrap-around amber corner blinkers (proud of z=2.42, ZERO z-fighting!) ---
+    for (const sg of [1, -1]) {
+      C.add('trim', rbox(T, 0.305, 0.168, 0.036, 0.008), sg * 0.505, 0.615, 2.416);
+      C.add('head', rbox(T, 0.275, 0.138, 0.026, 0.005), sg * 0.505, 0.615, 2.444);
+      // Small lower fog light square inside headlamp cluster
+      C.add('drl', rbox(T, 0.075, 0.045, 0.018, 0.004), sg * 0.44, 0.575, 2.456);
+      // Wrap-around amber corner indicator clearly proud of nose corner
+      C.add('amber', rbox(T, 0.095, 0.138, 0.075, 0.008), sg * 0.695, 0.615, 2.412);
+    }
+
+    // --- Classic W124 ribbed taillights (proud of rear panel z=-2.42, ZERO z-fighting!) ---
+    for (const sg of [1, -1]) {
+      C.add('trim', rbox(T, 0.385, 0.168, 0.036, 0.008), sg * 0.535, 0.68, -2.412);
+      C.add('tail', rbox(T, 0.355, 0.09, 0.028, 0.005), sg * 0.535, 0.648, -2.442);
+      C.add('amber', rbox(T, 0.215, 0.052, 0.028, 0.004), sg * 0.60, 0.728, -2.442);
+      C.add('reverse', rbox(T, 0.13, 0.052, 0.028, 0.004), sg * 0.428, 0.728, -2.442);
+    }
+    // --- Sculpted classic W124 wrap-around rear bumper + chrome impact strip ---
+    C.add('trim', rbox(T, 1.72, 0.185, 0.22, 0.032), 0, 0.36, -2.355);
+    for (const sg of [1, -1]) {
+      C.add('trim', rbox(T, 0.08, 0.175, 0.60, 0.02), sg * 0.855, 0.36, -2.08);
+      C.add('chrome', rbox(T, 0.022, 0.024, 0.56, 0.005), sg * 0.888, 0.415, -2.09);
+    }
+    C.add('chrome', rbox(T, 1.66, 0.024, 0.035, 0.006), 0, 0.415, -2.462);
+    // Illuminated license plate lamp bar
+    C.add('reverse', rbox(T, 0.38, 0.014, 0.02, 0.003), 0, 0.635, -2.416);
+    // Subtle rear 3-pointed trunk star emblem
+    C.add('chrome', new T.TorusGeometry(0.036, 0.005, 8, 20), 0, 0.735, -2.422);
+    for (let k = 0; k < 3; k++) {
+      const a = k * (Math.PI * 2 / 3);
+      C.add('chrome', new T.CylinderGeometry(0.0025, 0.0042, 0.034, 6).translate(0, 0.017, 0), 0, 0.735, -2.422, 0, 0, a);
+    }
+
+    // --- Flush dark glass sunroof on top of the exact roof height ---
+    const srY = roofY(-0.18, 0) + 0.004;
+    C.add('liner', rbox(T, 0.80, 0.012, 0.54, 0.006), 0, srY, -0.18);
+    C.add('glass', rbox(T, 0.74, 0.014, 0.48, 0.005), 0, srY + 0.001, -0.18);
+
+    // --- Subtle burled walnut dash accent visible through windshield ---
+    C.add('wood', rbox(T, 1.42, 0.042, 0.04, 0.006), 0, 0.80, 0.44);
+  },
+};
+
 export const COUPE = {
   name: 'coupe', nexp: 4, rc: 0.1, crown: 0.035, hbf: 0.87, bow: 0.02, bumper: 0.55, bumperK: 2,
   body: [[-2.2, 0.66, 0.4, 0.74, 0], [-2.185, 0.77, 0.33, 0.8, 0], [-2.15, 0.83, 0.27, 0.85, 0.01], [-2.05, 0.88, 0.22, 0.92, 0.02], [-1.75, 0.905, 0.2, 0.98, 0.03], [-1.2, 0.915, 0.2, 0.97, 0.03], [-0.4, 0.915, 0.2, 0.95, 0.03], [0.4, 0.91, 0.2, 0.92, 0.03], [1.0, 0.9, 0.2, 0.87, 0.03], [1.7, 0.88, 0.2, 0.78, 0.02], [2.05, 0.85, 0.2, 0.7, 0.015], [2.15, 0.82, 0.22, 0.67, 0.01], [2.185, 0.76, 0.27, 0.64, 0], [2.2, 0.66, 0.32, 0.6, 0]],
@@ -563,13 +776,45 @@ export const COUPE = {
 };
 
 const heroCache = new Map();
-export function makeCar(THREE, color) {
-  let kit = heroCache.get('coupe');
-  if (!kit) { kit = buildKit(THREE, COUPE, true); heroCache.set('coupe', kit); }
-  const sh = sharedMats(THREE), paint = paintMat(THREE, color);
-  const brakeMat = new THREE.MeshStandardMaterial({ color: 0x7a0c0c, emissive: 0xff1a10, emissiveIntensity: 0.15, roughness: 0.2 });
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xc9d3dc, emissive: 0xfff2c4, emissiveIntensity: 0.2, roughness: 0.1, metalness: 0.3 });
-  const { group, wheels, steer } = assemble(THREE, kit, { ...sh, paint, mirror: sh.glass, tail: brakeMat, head: headMat });
+export function makeCar(THREE, color = 0x344659) {
+  let kit = heroCache.get('merc_classic');
+  if (!kit) { kit = buildKit(THREE, MERC_CLASSIC, true); heroCache.set('merc_classic', kit); }
+  const sh = sharedMats(THREE), tx = textures(THREE);
+  // Classic Steel Blue-Grey Metallic clearcoat: shows every curve, shadow & chrome highlight crisply
+  const paint = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color),
+    metalness: 0.48,
+    roughness: 0.26,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    reflectivity: 1.0,
+    envMapIntensity: 1.35,
+    shadowSide: THREE.DoubleSide,
+  });
+  const cladding = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color).lerp(new THREE.Color(0x525b66), 0.55),
+    metalness: 0.28,
+    roughness: 0.4,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 1.1,
+    shadowSide: THREE.DoubleSide,
+  });
+  const brakeMat = new THREE.MeshStandardMaterial({ color: 0xcc1d1d, map: tx.tailRib, emissive: 0xff2214, emissiveMap: tx.tailRib, emissiveIntensity: 0.95, roughness: 0.16 });
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fc, map: tx.headLens, emissive: 0xfff2c8, emissiveMap: tx.headLens, emissiveIntensity: 1.0, roughness: 0.08, metalness: 0.15 });
+  const amberMat = new THREE.MeshStandardMaterial({ color: 0xf28518, emissive: 0xff941a, emissiveIntensity: 1.0, roughness: 0.16 });
+  const reverseMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, emissive: 0xfff8e6, emissiveIntensity: 0.7, roughness: 0.14 });
+  const { group, wheels, steer } = assemble(THREE, kit, { ...sh, paint, cladding, mirror: sh.glass, tail: brakeMat, head: headMat, amber: amberMat, reverse: reverseMat });
+  // Grounded soft ambient-occlusion contact shadow beneath chassis & tires (excluded from GTAO depth pass)
+  const aoPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.55, 5.55).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: tx.aoShadow, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
+  );
+  aoPlane.position.set(0, 0.012, 0);
+  aoPlane.renderOrder = 1;
+  aoPlane.userData.fixed = true;
+  aoPlane.userData.noAO = true;
+  group.add(aoPlane);
   group.userData.tris = kit.tris;
-  return { group, wheels, steer, brakeMat, headMat };
+  return { group, wheels, steer, brakeMat, headMat, amberMat, reverseMat, aoPlane };
 }

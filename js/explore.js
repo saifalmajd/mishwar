@@ -312,7 +312,15 @@ export function explorer({ S, camera, places, keys, road, ui, snapCamera, stamp 
       camera.updateProjectionMatrix();
     }
   }
-  function orbitCar(p, l) {
+  function orbitCar(p, l, dt = 0, moving = false) {
+    // When the player stops dragging and drives forward/steers, smoothly return to the default chase camera
+    if (moving && pointers.size === 0 && (Math.abs(orbit) > 0.002 || Math.abs(pitch) > 0.002)) {
+      const k = Math.exp(-Math.max(0, dt) * 4.5);
+      orbit *= k;
+      pitch *= k;
+      if (Math.abs(orbit) < 0.003) orbit = 0;
+      if (Math.abs(pitch) < 0.003) pitch = 0;
+    }
     if (orbit || pitch) {
       const radius = Math.max(4, p.distanceTo(new V(S.x, 1, S.z)));
       p.set(

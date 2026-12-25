@@ -483,8 +483,61 @@ export async function buildWorld(data, opts = {}) {
   const SHOP = [0xc8452f, 0x1f6f78, 0xe0a526, 0x3b6ea5, 0x4c7a3f, 0xf0ead8];
   const tints = [0xffffff, 0xf6efe2, 0xece6d8, 0xfff6e4, 0xf1ead9, 0xe6ded0].map(C);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Ensure no building sits on or blocks the road asphalt:
+  // skip buildings crossing a road centerline, and push encroaching vertices cleanly outside the kerb.
+  const segCross = (ax, az, bx, bz, cx, cz, dx, dz) => {
+    const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, den = rx * sz - rz * sx;
+    if (Math.abs(den) < 1e-8) return false;
+    const t = ((cx - ax) * sz - (cz - az) * sx) / den, u = ((cx - ax) * rz - (cz - az) * rx) / den;
+    return t > 0 && t < 1 && u > 0 && u < 1;
+  };
+  const clearBuilding = (raw) => {
+    const pts = raw.map(([x, z]) => [x, z]);
+    let cx = 0, cz = 0;
+    for (const [x, z] of pts) { cx += x; cz += z; }
+    cx /= pts.length; cz /= pts.length;
+    // Check if building crosses any road centerline or its center lies inside asphalt
+    if (onRoadQ(roads, cx, cz, 0.2)) return null;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length];
+      const cellList = rgrid.get(key(Math.floor(ax / RCELL), Math.floor(az / RCELL)));
+      if (cellList) for (const s of cellList) {
+        if (segCross(ax, az, bx, bz, s.ax, s.az, s.bx, s.bz)) return null;
+      }
+    }
+    // Push any vertex that encroaches into the road asphalt + small kerb margin outward
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < pts.length; i++) {
+        let [px, pz] = pts[i];
+        const cellList = rgrid.get(key(Math.floor(px / RCELL), Math.floor(pz / RCELL)));
+        if (!cellList) continue;
+        for (const s of cellList) {
+          const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((px - s.ax) * dx + (pz - s.az) * dz) / l2));
+          const ox = px - s.ax - dx * t, oz = pz - s.az - dz * t, d = Math.hypot(ox, oz);
+          const minD = s.w / 2 + 1.35;
+          if (d < minD && d > 1e-4) {
+            const nx = ox / d, nz = oz / d;
+            // Push vertex outward away from the road
+            px += nx * (minD - d);
+            pz += nz * (minD - d);
+          }
+        }
+        pts[i][0] = px; pts[i][1] = pz;
+      }
+    }
+    // Verify remaining polygon area isn't collapsed
+    let ar = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      ar += a[0] * b[1] - b[0] * a[1];
+    }
+    if (Math.abs(ar) / 2 < 12) return null;
+    return pts;
+  };
   for (const [h, f] of data.b) {
-    const p = pairs(f);
+    const p = clearBuilding(pairs(f));
+    if (!p) continue;
     const id = key(Math.floor(p[0][0] / 240), Math.floor(p[0][1] / 240));
     if (!chunks.has(id)) chunks.set(id, { walls: Array.from({ length: NS }, () => new Soup()), roof: new Soup(6) });
     const ch = chunks.get(id);

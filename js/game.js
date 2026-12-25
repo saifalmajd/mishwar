@@ -12,6 +12,7 @@ import { GameAudio } from './audio.js';
 import { makeSky } from './sky.js';
 import { t, pick, digits, lang, setLang } from './i18n.js';
 import { settings, initUI, icon, GFX } from './ui.js';
+import { LiveRadio } from './radio.js';
 const peopleMod = await import('./people.js').catch((e) => { console.warn('people', e); return null; });
 
 const $ = (s) => document.querySelector(s);
@@ -41,8 +42,16 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.4, 2600);
 const real = new GameAudio();
 // sound is a nice-to-have: an audio error must never stop the game
 const audio = new Proxy(real, { get: (o, k) => (...args) => { try { const r = o[k](...args); r?.catch?.(console.warn); return r; } catch (e) { console.warn(e); } } });
+const radio = new LiveRadio();
+radio.onStatus((st, station) => {
+  if (st === 'error' && station && station.id !== 'off') {
+    ui?.toast?.(t('radioStatusError'), { kind: 'warn', ms: 3200, ic: 'music' });
+  } else if (st === 'playing' && station && station.id !== 'off') {
+    ui?.toast?.(`${lang === 'ar' ? station.ar : station.name} · ${t('radioStatusPlaying')}`, { kind: 'ok', ms: 2600, ic: 'music' });
+  }
+});
 
-let hour=10, sunAt=TIMES[0].at;
+let hour=8.5, sunAt=TIMES[0].at;
 let S = null, composer = null, gtao = null;
 const fit = () => {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -116,38 +125,61 @@ scene.fog = new THREE.FogExp2(0, 0.00085);
 const sky = makeSky(THREE);
 scene.add(sky.mesh);
 
-// the visitor's car sits in a tilt group so it can lean in corners
-const car = makeCar(THREE, 0xd4402f);
+// the visitor's classic 80s/90s Mercedes-Benz W124 sedan (Steel Blue-Grey Metallic)
+const car = makeCar(THREE, 0x344659);
 const tilt = new THREE.Group();
-for(const mesh of [...car.group.children]) if(mesh.isMesh)tilt.add(mesh);
+for(const mesh of [...car.group.children]) if(mesh.isMesh && !mesh.userData.fixed)tilt.add(mesh);
 car.group.add(tilt);
-const lamp = new THREE.SpotLight(0xfff2cf, 0, 80, 0.5, 0.6, 1);
-lamp.position.set(0, 1.1, 1.8);
-lamp.target.position.set(0, 0, 18);
+const lamp = new THREE.SpotLight(0xfff0c8, 0, 115, 0.52, 0.55, 1.0);
+lamp.position.set(0, 0.95, 2.1);
+lamp.target.position.set(0, 0, 22);
 car.group.add(lamp, lamp.target);
+// Exhaust turbo backfire flames (dual left classic tailpipe tips)
+const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8a22, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const flameGeo = new THREE.ConeGeometry(0.085, 0.65, 10).rotateX(-Math.PI / 2);
+const flames = [-0.46, -0.34].map((x) => { const f = new THREE.Mesh(flameGeo, flameMat); f.position.set(x, 0.31, -2.72); f.visible = false; tilt.add(f); return f; });
 scene.add(car.group);
-// Cockpit geometry is camera-local. Keep the near plane clear of the steering rim.
+// Classic 80s/90s Mercedes cockpit: burled walnut dash strip + 4-spoke wheel with chrome center star ring
 scene.add(camera);
 const cockpit=new THREE.Group();
 camera.add(cockpit);
-const leather=new THREE.MeshStandardMaterial({color:0x22252a,roughness:.72});
+const leather=new THREE.MeshStandardMaterial({color:0x1b1d21,roughness:.65});
+const walnut=new THREE.MeshStandardMaterial({color:0x5a2d12,roughness:.28,metalness:.08});
+const chromeTrim=new THREE.MeshStandardMaterial({color:0xdde3e8,roughness:.12,metalness:.95});
 const rim=new THREE.Mesh(new THREE.TorusGeometry(.178,.019,10,40),leather);
 rim.position.set(-.095,-.315,-.53);cockpit.add(rim);
 const hub=new THREE.Mesh(new THREE.BoxGeometry(.31,.062,.047),leather);
 rim.add(hub);
-for(const [w,h,d,x,y,z,c] of [
-  [2.4,.19,.38,0,-.43,-.88,0x26272c],
-  [2.4,.009,.02,0,-.339,-.68,0x9b8e79],
-  [2.2,.055,.65,0,-.418,-1.29,0x92221d]
+const wheelStar=new THREE.Mesh(new THREE.TorusGeometry(.026,.004,6,18),chromeTrim);
+wheelStar.position.set(0,0,.028);hub.add(wheelStar);
+for(const [w,h,d,x,y,z,m] of [
+  [2.4,.19,.38,0,-.43,-.88,new THREE.MeshStandardMaterial({color:0x1e2024,roughness:.75})],
+  [2.4,.042,.025,0,-.355,-.69,walnut],
+  [2.4,.009,.02,0,-.332,-.68,chromeTrim],
+  [2.2,.055,.65,0,-.418,-1.29,new THREE.MeshStandardMaterial({color:0x344659,metalness:.48,roughness:.26})],
+  [.008,.09,.008,0,-.385,-1.59,chromeTrim]
 ]){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));
-  m.position.set(x,y,z);cockpit.add(m);
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+  mesh.position.set(x,y,z);cockpit.add(mesh);
 }
 cockpit.visible=false;
 
 // transparent effects live in one group so the ambient-occlusion depth pass can skip them
 const fx = new THREE.Group();
 scene.add(fx);
+// Distant night-sky aircraft/drone navigation light synced to real.onPlane
+const skyPlane = new THREE.Group();
+const planeRed = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2b20, fog: false }));
+const planeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff8e6, fog: false }));
+planeWhite.position.x = 3.2;
+skyPlane.add(planeRed, planeWhite);
+skyPlane.visible = false;
+fx.add(skyPlane);
+let planeState = null;
+real.onPlane = (kind, dur, dir) => {
+  planeState = { kind, dur, dir, t: 0, alt: kind === 'drone' ? 210 : 320, zOff: (Math.random() - 0.5) * 260 };
+  skyPlane.visible = true;
+};
 const beacon = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 40, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }));
 beacon.visible = false;
 fx.add(beacon);
@@ -206,9 +238,9 @@ function savedStamps(){
   } catch { /* storage disabled */ }
   return new Set();
 }
-S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: savedStamps(), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0 };
+S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: savedStamps(), time: 2, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0, strikes: 0, lastWarn: 0, flameT: 0, lobbyTimer: null };
 const ui = initUI({
-  S: () => S, PLACES, begin, passport(){begin('roam');travel.openBook();}, travel(mode) { begin('roam'); travel.change(mode); if(mode==='fly')travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
+  S: () => S, PLACES, radio, begin, passport(){begin('roam');travel.openBook();}, travel(mode) { begin('roam'); travel.change(mode); if(mode==='fly')travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l),
 });
 const vehMod = await import('./vehicles.js').catch(() => null);
@@ -216,7 +248,7 @@ spawnNearStart();
 spawnTraffic();
 if (peopleMod) { try { S.people = peopleMod.makePeople(THREE, scene, graph, { count: Math.max(8, Math.round(130 * cfg.peds)) }); } catch (e) { console.warn('people', e); } }
 S.people?.setTrafficProbe?.((x, z) => S.traffic.some((t) => !t.parked && !t.off && Math.hypot(t.g.position.x - x, t.g.position.z - z) < 22));
-setTime(1);
+setTime(0);
 applyAllSettings();
 S.map = drawMap(data);
 audio.setStation('gaza');
@@ -240,7 +272,13 @@ function setupPost() {
   gtao.updateGtaoMaterial({ radius: 1.4, distanceExponent: 1.5, thickness: 2, scale: 1.1, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   const aoRender = gtao.render.bind(gtao);
-  gtao.render = (...a) => { fx.visible = false; aoRender(...a); fx.visible = true; };
+  gtao.render = (...a) => {
+    fx.visible = false;
+    if (car.aoPlane) car.aoPlane.visible = false;
+    aoRender(...a);
+    fx.visible = true;
+    if (car.aoPlane) car.aoPlane.visible = true;
+  };
   composer.addPass(gtao);
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.16,.45,1.15));
   composer.addPass(new OutputPass());
@@ -278,7 +316,11 @@ function applyAllSettings() {
   applyGfx(); applyTraffic(); applyHud(); applyVolumes();
   S.people?.setDensity?.(cfg.peds);
 }
-function applyVolumes() { audio.setVolumes({ master: cfg.master, engine: cfg.engine, fx: cfg.fx, music: cfg.music }); }
+function applyVolumes() {
+  audio.setVolumes({ master: cfg.master, engine: cfg.engine, fx: cfg.fx, music: cfg.music });
+  radio.setVolume(cfg.master * cfg.music);
+  radio.setMuted(real.muted);
+}
 settings.on((k) => {
   if (['gfx', 'shadows', 'ao'].includes(k)) applyGfx();
   else if (k === 'traffic') applyTraffic();
@@ -588,7 +630,7 @@ let intro = reduced.matches ? 1 : 0;
 $('#skip').hidden=!!intro;
 $('#skip').onclick=()=>{intro=1; $('#skip').hidden=true;};
 
-const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake' };
+const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake', ShiftLeft: 'turbo', ShiftRight: 'turbo' };
 addEventListener('keydown', (e) => {
   if ($('#passport').open || (e.target.matches('input,select') && e.code!=='Escape'))return;
   if(S.paused && ['Escape','KeyP'].includes(e.code) && !$('#pause').hidden){ actions.resume(); return; }
@@ -666,75 +708,162 @@ function showCar(dt, fwd, gas, back, hand, side) {
   S.tilt.rotation.set(S.pitch, 0, S.roll);
   for (const w of c.wheels) w.rotation.x += (fwd / 0.36) * dt;
   for (const w of c.steer) w.rotation.y = S.steer * 0.45;
-  c.brakeMat.emissiveIntensity = (back && fwd > 0.5) || hand ? 2.4 : lampsNight > 0.5 ? 0.9 : 0.15;
+  c.brakeMat.emissiveIntensity = (back && fwd > 0.5) || hand ? 2.8 : lampsNight > 0.5 ? 1.15 : 0.25;
   if ((hand && Math.abs(fwd) > 6) || Math.abs(side) > 4.5) for (const s of [-0.9, 0.9]) if (Math.random() < 0.5) smoke(S.x - Math.sin(S.h) * 1.4 + Math.cos(S.h) * s, S.z - Math.cos(S.h) * 1.4 - Math.sin(S.h) * s, Math.abs(side) * 0.2);
-  audio.update(Math.abs(fwd), gas, { rpm: eng.rpm, gear: fwd < -0.3 ? 0 : eng.gear, limiter: eng.cut > 0, shifting: eng.shiftT > 0, skid: clampN((Math.abs(side) - 2.5) / 6, 0, 1) * (Math.abs(fwd) > 4 ? 1 : 0) + (hand && Math.abs(fwd) > 8 ? 0.6 : 0) });
+  // Exhaust turbo flames
+  S.flameT = Math.max(0, (S.flameT || 0) - dt);
+  const boosting = eng.turboOn && gas > 0 && eng.boost > 0.02;
+  const fVis = boosting || S.flameT > 0;
+  for (const f of flames) {
+    f.visible = fVis;
+    if (fVis) {
+      const k = boosting ? 0.8 + Math.random() * 0.75 : (S.flameT / 0.22) * (0.6 + Math.random() * 0.6);
+      f.scale.set(0.85 + Math.random() * 0.35, 0.85 + Math.random() * 0.35, k);
+    }
+  }
+  if (fVis) {
+    flameMat.color.setHex(boosting ? (Math.random() < 0.5 ? 0x4fb8ff : 0xffa638) : 0xff7b1a);
+    flameMat.opacity = boosting ? 0.78 + Math.random() * 0.2 : Math.min(0.85, S.flameT * 4);
+  }
+  audio.update(Math.abs(fwd), gas, { rpm: eng.rpm, gear: fwd < -0.3 ? 0 : eng.gear, limiter: eng.cut > 0, shifting: eng.shiftT > 0, turbo: boosting ? 1 : 0, skid: clampN((Math.abs(side) - 2.5) / 6, 0, 1) * (Math.abs(fwd) > 4 ? 1 : 0) + (hand && Math.abs(fwd) > 8 ? 0.6 : 0) });
   return fwd;
 }
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* ---------- engine and gearbox (manual by default) ---------- */
-const GEAR_TOP = [0, 13.3, 22.8, 32.8, 42.2, 51.4, 59.7]; // m/s at the rev limiter in each gear
+/* ---------- engine and gearbox (manual by default, with TURBO boost!) ---------- */
+const GEAR_TOP = [0, 15.2, 26.0, 37.5, 48.0, 58.0, 68.5]; // m/s at the rev limiter in each gear
 const IDLE = 900, REDLINE = 7000;
-const eng = { rpm: IDLE, gear: 1, auto: false, shiftT: 0, cut: 0, lastShift: 0 };
-const torque = (r) => 0.38 + 0.62 * Math.pow(Math.sin(Math.PI * clampN((r - 800) / 6400, 0, 1)), 0.8);
+const eng = { rpm: IDLE, gear: 1, auto: false, shiftT: 0, cut: 0, lastShift: 0, boost: 1, turboOn: false };
+const torque = (r) => 0.42 + 0.58 * Math.pow(Math.sin(Math.PI * clampN((r - 800) / 6400, 0, 1)), 0.78);
 function shift(dir) {
   if (eng.shiftT > 0) return;
   const g = eng.gear + dir;
   if (g < 1 || g > 6) return;
   const v = Math.max(0, S.v.x * Math.sin(S.h) + S.v.z * Math.cos(S.h));
-  if (dir < 0 && (v / GEAR_TOP[g]) * REDLINE > 7300) { audio.badShift?.(); card(lang === 'ar' ? 'ناقل الحركة' : 'Gearbox', lang === 'ar' ? 'سرعة عالية' : 'too fast', lang === 'ar' ? 'لا يمكن التخفيض: المحرك سيزيد الدوران.' : 'Cannot downshift: the engine would over-rev.', 1800); return; }
+  if (dir < 0 && (v / GEAR_TOP[g]) * REDLINE > 7400) { audio.badShift?.(); card(lang === 'ar' ? 'ناقل الحركة' : 'Gearbox', lang === 'ar' ? 'سرعة عالية' : 'too fast', lang === 'ar' ? 'لا يمكن التخفيض: المحرك سيزيد الدوران.' : 'Cannot downshift: the engine would over-rev.', 1800); return; }
   eng.gear = g;
   ui.notify('shift');
-  eng.shiftT = dir > 0 ? 0.22 : 0.18;
-  eng.rpm = dir > 0 ? Math.max(IDLE, eng.rpm * 0.62) : Math.min(7100, Math.max(eng.rpm, (v / GEAR_TOP[g]) * REDLINE) + 300);
+  eng.shiftT = dir > 0 ? 0.2 : 0.16;
+  eng.rpm = dir > 0 ? Math.max(IDLE, eng.rpm * 0.64) : Math.min(7150, Math.max(eng.rpm, (v / GEAR_TOP[g]) * REDLINE) + 340);
+  if (dir > 0 && (eng.turboOn || eng.rpm > 3800)) S.flameT = 0.22;
+  if (dir > 0) eng.boost = Math.min(1, eng.boost + 0.12); // clean upshift spool reward
   audio.shift?.(dir > 0 ? 'up' : 'down');
 }
 // returns forward acceleration from the engine for this frame (fwd is signed forward speed)
-function engine(dt, fwd, gas) {
+function engine(dt, fwd, gas, turboWant) {
   const v = Math.max(0, fwd), g = eng.gear;
   const wheelRpm = (v / GEAR_TOP[g]) * REDLINE;
   if (eng.auto && eng.shiftT <= 0) {
     if (wheelRpm > 6400 && g < 6) shift(1);
     else if (wheelRpm < 2100 && g > 1 && v > 2) shift(-1);
   }
+  eng.turboOn = !!(turboWant && gas > 0 && eng.boost > 0.03);
+  if (eng.turboOn) eng.boost = Math.max(0, eng.boost - dt * 0.22);
+  else eng.boost = Math.min(1, eng.boost + dt * (gas ? 0.14 : 0.28));
   eng.shiftT = Math.max(0, eng.shiftT - dt);
   eng.cut = Math.max(0, eng.cut - dt);
-  const target = Math.max(wheelRpm, gas ? 1500 + gas * 500 : IDLE);
-  const rate = target > eng.rpm ? (gas ? 16 : 9) : 6;
+  const target = Math.max(wheelRpm, gas ? 1500 + gas * 550 : IDLE);
+  const rate = target > eng.rpm ? (gas ? (eng.turboOn ? 22 : 16) : 9) : 6;
   eng.rpm += (target - eng.rpm) * Math.min(1, dt * rate);
-  if (eng.rpm >= REDLINE - 60 && gas && eng.cut <= 0) { eng.cut = 0.1; eng.rpm = REDLINE - 350; audio.limiterHit?.(); }
+  if (eng.rpm >= REDLINE - 60 && gas && eng.cut <= 0) { eng.cut = 0.09; eng.rpm = REDLINE - 330; S.flameT = 0.14; audio.limiterHit?.(); }
   if (!gas || eng.shiftT > 0 || eng.cut > 0) return 0;
   const lug = wheelRpm < 1300 ? 0.5 + wheelRpm / 2600 : 1;
-  return 12 * Math.pow(GEAR_TOP[1] / GEAR_TOP[g], 0.85) * torque(eng.rpm) * lug * gas;
+  const boostMult = eng.turboOn ? 1.82 : 1.0;
+  return 13.5 * boostMult * Math.pow(GEAR_TOP[1] / GEAR_TOP[g], 0.82) * torque(eng.rpm) * lug * gas;
+}
+
+const MAX_STRIKES = 3;
+function updateStrikesHud() {
+  const box = $('#strikes');
+  if (!box) return;
+  box.hidden = S.strikes <= 0;
+  $('#strikesLabel').textContent = t('strikesLabel');
+  $('#strikesVal').textContent = `${digits(S.strikes)} / ${digits(MAX_STRIKES)}`;
+}
+function warnBadDriver(kind) {
+  const now = performance.now();
+  if (kind === 'car') {
+    if (now - (S.lastWarn || 0) < 1600) return;
+    S.lastWarn = now;
+    ui.toast(t('carBump'), { kind: 'warn', ms: 2600, ic: 'alert' });
+    return;
+  }
+  // Pedestrian strike: up to 3 max, then back to lobby!
+  if (S.lobbyTimer) return;
+  S.strikes = Math.min(MAX_STRIKES, S.strikes + 1);
+  updateStrikesHud();
+  if (S.strikes >= MAX_STRIKES) {
+    ui.banner(t('badDriver'), t('backToLobby', digits(MAX_STRIKES)), 2800);
+    S.lobbyTimer = setTimeout(() => {
+      S.lobbyTimer = null;
+      actions.menu();
+    }, 2600);
+  } else {
+    ui.toast(`${t('badDriver')} (${digits(S.strikes)} / ${digits(MAX_STRIKES)})`, { kind: 'warn', ms: 3000, ic: 'alert' });
+  }
 }
 
 function driveStep(dt) {
-  if (keys.up || keys.down || keys.left || keys.right) { if (S.cruise) actions.cruise(); }
+  if (keys.up || keys.down || keys.left || keys.right || keys.turbo) { if (S.cruise) actions.cruise(); }
   if (S.cruise) {
     if (!yieldAhead(1, 3.2)) return cruise(dt);
     S.v.x = S.v.z = S.pace = 0;
     return showCar(dt,0,0,1,false,0);
   }
-  const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), gas = keys.up ? 1 : 0, back = keys.down ? 1 : 0, hand = !!keys.brake;
+  const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), gas = keys.up ? 1 : 0, back = keys.down ? 1 : 0, hand = !!keys.brake, turboWant = !!keys.turbo;
   let fx = Math.sin(S.h), fz = Math.cos(S.h);
   let fwd = S.v.x * fx + S.v.z * fz, side = S.v.x * fz - S.v.z * fx;
-  if (fwd < -0.2 && gas) fwd += 26 * gas * dt; // braking out of reverse
-  else { const a = engine(dt, fwd, gas); if (a) fwd += a * dt; if (!gas && fwd > 0.5) { const engBrake = (0.5 + (fwd / GEAR_TOP[eng.gear]) * 2.2) * (1.4 - eng.gear * 0.1); fwd -= Math.min(fwd, engBrake * dt); } }
-  if (back) fwd -= (fwd > 0.5 ? 24 : fwd > -9 ? 6 : 0) * back * dt;
+  if (fwd < -0.2 && gas) fwd += 28 * gas * dt; // braking out of reverse
+  else { const a = engine(dt, fwd, gas, turboWant); if (a) fwd += a * dt; if (!gas && fwd > 0.5) { const engBrake = (0.5 + (fwd / GEAR_TOP[eng.gear]) * 2.2) * (1.4 - eng.gear * 0.1); fwd -= Math.min(fwd, engBrake * dt); } }
+  if (back) fwd -= (fwd > 0.5 ? 25 : fwd > -10 ? 7 : 0) * back * dt;
   if (!gas && !back && fwd <= 0.5) fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 2.2 * dt);
-  if (hand) fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 9 * dt);
-  fwd -= fwd * 0.035 * dt;
-  S.steer += (steer - S.steer) * Math.min(1, dt * 7 * cfg.steer);
-  const grip = hand ? 1.3 : 9;
-  S.h += S.steer * Math.min(1, Math.abs(fwd) / 7) * Math.sign(fwd) * (hand ? 2.6 : 1.9) * cfg.steer / (1 + Math.abs(fwd) / 38) * dt;
+  if (hand) fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 9.5 * dt);
+  fwd -= fwd * 0.03 * dt;
+  S.steer += (steer - S.steer) * Math.min(1, dt * 7.5 * cfg.steer);
+  const grip = hand ? 1.25 : 9;
+  S.h += S.steer * Math.min(1, Math.abs(fwd) / 7) * Math.sign(fwd) * (hand ? 2.7 : 1.95) * cfg.steer / (1 + Math.abs(fwd) / 42) * dt;
   side *= Math.exp(-grip * dt);
   fx = Math.sin(S.h);
   fz = Math.cos(S.h);
   S.v.x = fx * fwd + fz * side;
   S.v.z = fz * fwd - fx * side;
-  if (fwd && yieldAhead(Math.sign(fwd),2.6+Math.abs(fwd)*dt)) {
-    S.v.x = S.v.z = fwd = 0;
+  // No hard-stop! Bouncing momentum collision with other cars
+  const spd = Math.hypot(S.v.x, S.v.z);
+  for (const t of S.traffic) {
+    if (t.off) continue;
+    const dx = S.x - t.g.position.x, dz = S.z - t.g.position.z;
+    const d = Math.hypot(dx, dz), minD = 3.1;
+    if (d < minD && d > 0.01) {
+      const nx = dx / d, nz = dz / d, push = (minD - d) * 0.7;
+      S.x += nx * push; S.z += nz * push;
+      // Nudge the other car slightly out of the way
+      t.g.position.x -= nx * (minD - d) * 0.55;
+      t.g.position.z -= nz * (minD - d) * 0.55;
+      t.g.rotation.y += (nx * fz - nz * fx) * 0.18;
+      // Preserve momentum: glance instead of hard-stopping!
+      const into = S.v.x * nx + S.v.z * nz;
+      if (into < 0) {
+        S.v.x -= nx * into * 0.85;
+        S.v.z -= nz * into * 0.85;
+        S.v.x *= 0.9; S.v.z *= 0.9;
+        if (spd > 3) {
+          audio.bump(Math.min(1, spd / 22));
+          S.shakeT = 0.25;
+          warnBadDriver('car');
+        }
+      }
+    }
+  }
+  // Pedestrian contact: never hard-stop! Count strike (max 3 -> lobby)
+  if (spd > 2.2 && S.people?.hitCar) {
+    const hits = S.people.hitCar(S.x + fx * 1.45, S.z + fz * 1.45, 1.75);
+    if (hits > 0) {
+      audio.thud?.('soft');
+      audio.bump(Math.min(0.6, spd / 26));
+      S.shakeT = 0.32;
+      S.v.x *= 0.95; S.v.z *= 0.95;
+      for (let h = 0; h < hits; h++) warnBadDriver('person');
+    }
   }
   const n = Math.ceil((Math.hypot(S.v.x, S.v.z) * dt) / 0.5) || 1;
   for (let i = 0; i < n; i++) {
@@ -748,14 +877,20 @@ function driveStep(dt) {
       S.z = p.z - oz;
       const into = S.v.x * hit.x + S.v.z * hit.z;
       if (into < 0) {
-        // buildings stop you from going through, but you glance off them and keep rolling
-        S.v.x -= hit.x * into * 1.18;
-        S.v.z -= hit.z * into * 1.18;
-        const keep = into < -9 ? 0.93 : 0.985;
+        // Smooth wall deflection: slide along the wall and gently turn the nose out so you never get stuck!
+        S.v.x -= hit.x * into * 1.08;
+        S.v.z -= hit.z * into * 1.08;
+        const keep = into < -10 ? 0.95 : 0.985;
         S.v.x *= keep;
         S.v.z *= keep;
-        S.scrape = Math.min(1, S.scrape + 0.35);
-        if (into < -4) audio.bump(Math.min(1, -into / 25));
+        // Gently nudge heading away from the wall normal so driving forward slides cleanly away
+        const tx = -hit.z, tz = hit.x;
+        const sign = (tx * Math.sin(S.h) + tz * Math.cos(S.h)) >= 0 ? 1 : -1;
+        const slideH = Math.atan2(tx * sign, tz * sign);
+        const dH = Math.atan2(Math.sin(slideH - S.h), Math.cos(slideH - S.h));
+        S.h += dH * Math.min(0.28, Math.abs(into) * 0.025 + 0.08);
+        S.scrape = Math.min(1, S.scrape + 0.25);
+        if (into < -5) audio.bump(Math.min(0.85, -into / 28));
       }
     }
   }
@@ -793,7 +928,7 @@ function snapCamera() { const [p, l] = cameraTarget(); S.camPos.copy(p); camera.
 
 /* ---------- time of day ---------- */
 function setTime(i) {
-  hour=[10,17.5,22][i];
+  hour=[8.5,17.3,22][i];
   daylight();
 }
 // Artistic 24-hour clock. Interpolate sky colours in linear light.
@@ -827,7 +962,9 @@ function daylight() {
   hemi.color.copy(color(A.hsky,B.hsky));hemi.groundColor.copy(color(A.hgnd,B.hgnd));
   lampsNight=night; world.night(night);
   for(const t of S.traffic)t.g.userData.setNight?.(night);
-  S.car.headMat.emissiveIntensity=.25+night*2.4;
+  S.car.headMat.emissiveIntensity=.95+night*2.8;
+  if (S.car.amberMat) S.car.amberMat.emissiveIntensity=.85+night*1.2;
+  if (S.car.reverseMat) S.car.reverseMat.emissiveIntensity=.55+night*0.35;
 }
 
 /* ---------- places, taxi jobs and scenic drives ---------- */
@@ -1081,6 +1218,9 @@ function speedo(kmh, fwd, gas, dt) {
     g.fillStyle = SP.track; rrect(g, bx, 28, bw, 10, 5); g.fill();
     g.fillStyle = SP.gold; if (dial.rpm > 0.02) { rrect(g, bx, 28, Math.max(10, bw * Math.min(dial.rpm, hot)), 10, 5); g.fill(); }
     if (dial.rpm > hot) { g.fillStyle = SP.red; g.fillRect(bx + bw * hot, 28, bw * (dial.rpm - hot), 10); }
+    // turbo boost bar
+    g.fillStyle = SP.track; rrect(g, bx, 46, bw, 6, 3); g.fill();
+    g.fillStyle = eng.turboOn ? '#4fb8ff' : '#3d8bc2'; if (eng.boost > 0.01) { rrect(g, bx, 46, Math.max(6, bw * eng.boost), 6, 3); g.fill(); }
     g.textAlign = 'center';
     g.fillStyle = dial.needle > RED ? SP.red : SP.t1; g.font = `600 112px ${ff}`; digitsAt(g, String(Math.round(val)), 150, 120, 66);
     g.fillStyle = SP.t3; g.font = `400 26px ${ff}`; g.fillText(unit, 150, 188);
@@ -1097,6 +1237,10 @@ function speedo(kmh, fwd, gas, dt) {
   g.strokeStyle = SP.track; g.beginPath(); g.arc(C, C, rr, A0, A0 + SW); g.stroke();
   if (dial.rpm > 0.01) { g.strokeStyle = SP.t2; g.beginPath(); g.arc(C, C, rr, A0, A0 + SW * Math.min(dial.rpm, hot)); g.stroke(); }
   if (dial.rpm > hot) { g.strokeStyle = SP.red; g.beginPath(); g.arc(C, C, rr, A0 + SW * hot, A0 + SW * Math.min(dial.rpm, 1)); g.stroke(); }
+  // turbo boost inner bottom arc
+  const br = R - 34, bA0 = Math.PI * 0.28, bSW = Math.PI * 0.44;
+  g.lineWidth = 6; g.strokeStyle = SP.track; g.beginPath(); g.arc(C, C, br, bA0, bA0 + bSW); g.stroke();
+  if (eng.boost > 0.02) { g.strokeStyle = eng.turboOn ? '#5ac4ff' : '#357fb5'; g.beginPath(); g.arc(C, C, br, bA0, bA0 + bSW * eng.boost); g.stroke(); }
   // ticks and numbers
   for (let v = 0; v <= MAX; v += 10) {
     const big = v % 20 === 0, lab = small ? v % 40 === 0 : big, a = ang(v), r1 = R - 50, r2 = R - (big ? 74 : 64);
@@ -1133,9 +1277,11 @@ function begin(mode) {
   audio.resume();
   ui.hidePause();
 
-  Object.assign(S, { playing: true, paused: false, cruise: false, job: null, drive: null, cam: 0, mode, playedT: 0, reveal: null });
+  if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; }
+  Object.assign(S, { playing: true, paused: false, cruise: false, job: null, drive: null, cam: 0, mode, playedT: 0, reveal: null, strikes: 0, flameT: 0, shakeT: 0 });
+  updateStrikesHud();
 
-  eng.gear = 1; eng.rpm = IDLE; eng.shiftT = 0; eng.cut = 0; eng.auto = cfg.gearbox === 'auto';
+  eng.gear = 1; eng.rpm = IDLE; eng.shiftT = 0; eng.cut = 0; eng.boost = 1; eng.turboOn = false; eng.auto = cfg.gearbox === 'auto';
   for (const k in keys) keys[k] = false;
   $('#cruiseBtn').classList.remove('on');
   $('#jobBtn').classList.remove('on');
@@ -1178,6 +1324,7 @@ function buildKeybar() {
   kb.replaceChildren();
   const add = (keys_, label) => { const s = document.createElement('span'), g_ = document.createElement('b'); g_.className = 'keys'; g_.dir = 'ltr'; for (const k of keys_) { const e = document.createElement('kbd'); e.textContent = k; g_.append(e); } s.append(g_, label); kb.append(s); };
   add(['W', 'A', 'S', 'D'], lang === 'ar' ? 'قيادة' : 'drive');
+  add(['Shift'], lang === 'ar' ? 'توربو' : 'turbo');
   add(['E', 'Q'], lang === 'ar' ? 'الترس' : 'gears');
   add(['C'], lang === 'ar' ? 'كاميرا' : 'camera');
   add(['H'], lang === 'ar' ? 'منبّه' : 'horn');
@@ -1190,7 +1337,7 @@ const actions = {
   gearbox() { eng.auto = !eng.auto; settings.set('gearbox', eng.auto ? 'auto' : 'manual'); ui.notify('gearbox'); card(t('gearboxTitle'), t(eng.auto ? 'auto' : 'manual'), lang === 'ar' ? 'اضغط V للتبديل. E رفع الترس، Q خفض الترس.' : 'V switches. E shifts up, Q shifts down.', 2200); },
   lang(l) { applyLang(typeof l === 'string' ? l : lang === 'ar' ? 'en' : 'ar'); },
   // back to the main menu
-  menu() { S.playing = false; S.paused = false; S.cruise = false; ui.hidePause();  ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(1); },
+  menu() { if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; } S.playing = false; S.paused = false; S.cruise = false; S.strikes = 0; updateStrikesHud(); ui.hidePause(); ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(cfg.time); },
   pause() { if (!S.playing || S.paused) return; more.hidden = true; S.paused = true; for (const k in keys) keys[k] = false; audio.pause(); ui.showPause(); },
   resume() { if (!S.paused) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); },
   restart() { begin(S.mode); },
@@ -1203,7 +1350,7 @@ const actions = {
   time() { setTime((S.time + 1) % TIMES.length); },
   camera() { travel.change('drive',true); S.cam = (S.cam + 1) % 4; ui.notify('camera'); },
   music() { const on = audio.toggleMusic(); S.musicOn = on; syncSoundButtons(); },
-  mute() { audio.toggleMute(); syncSoundButtons(); },
+  mute() { const m = audio.toggleMute(); radio.setMuted(real.muted); syncSoundButtons(); return m; },
   horn() { audio.horn(); ui.notify('horn'); },
   quality() { settings.setGfx((cfg.gfx + 1) % GFX.length); card(t('gfx'), t('lblGfx'), t('gfx' + cfg.gfx), 2500); },
   reset() { const n = nearestNode(S.x, S.z); placeOn(n, n.x + Math.sin(S.h), n.z + Math.cos(S.h)); },
@@ -1243,12 +1390,13 @@ function tick(now) {
     camera.setViewOffset(innerWidth,innerHeight,offsetX,offsetY,innerWidth,innerHeight);
   if (S.paused) { /* retain the scene under the pause sheet */ } else if (S.playing) {
     if($('#photo').hidden) {
-      hour=(hour+dt/60)%24;
+      // Smoothly transition from morning through golden sunset into night
+      hour=(hour+dt/22)%24;
       if(frame%6===0)daylight();
     }
     const driving=travel.mode==='drive';
     if(driving) {
-      S.lamp.intensity=lampsNight>.5?90:0;
+      S.lamp.intensity=lampsNight>.3?135:0;
       if(photo.hidden)fwd=driveStep(dt);
     }
     else {
@@ -1267,15 +1415,22 @@ function tick(now) {
 
     if(driving) {
       const [p, l] = cameraTarget();
-      travel.orbitCar(p,l);
+      const moving = !!(keys.up || keys.down || keys.left || keys.right || Math.hypot(S.v.x, S.v.z) > 2.2);
+      travel.orbitCar(p, l, dt, moving);
       if (S.reveal && S.cam === 0) { revealCam(dt, p, l); S.camPos.copy(p); } else S.camPos.lerp(p, Math.min(1, dt * (S.cam === 1 ? 24 : 6)));
       camera.position.copy(S.camPos);
       camera.lookAt(l);
-      const kmh = Math.abs(fwd) * 3.6, fovT = travel.zoom-2 + Math.min(18, kmh * 0.1) + (camera.aspect < 0.8 ? 14 : 0);
+      const kmh = Math.abs(fwd) * 3.6, fovT = travel.zoom-2 + Math.min(20, kmh * 0.11) + (eng.turboOn ? 6.5 : 0) + (camera.aspect < 0.8 ? 14 : 0);
       if(!photo.hidden)S.fov=travel.zoom;
-      else S.fov += (fovT - S.fov) * Math.min(1, dt * 3);
+      else S.fov += (fovT - S.fov) * Math.min(1, dt * 3.5);
       if (Math.abs(camera.fov - S.fov) > 0.05) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
-      if (!reduced.matches && cfg.shake && kmh > 70) camera.position.y += Math.sin(now / 37) * 0.004 * (kmh - 70);
+      if (!reduced.matches && cfg.shake && (kmh > 70 || eng.turboOn)) camera.position.y += Math.sin(now / 34) * (0.004 * Math.max(0, kmh - 70) + (eng.turboOn ? 0.02 : 0));
+      if (!reduced.matches && (S.shakeT || 0) > 0) {
+        S.shakeT -= dt;
+        const m = S.shakeT * 0.32;
+        camera.position.x += (Math.random() - 0.5) * m;
+        camera.position.y += (Math.random() - 0.5) * m;
+      }
       S.car.group.visible = S.cam !== 1;
       speedo(kmh, fwd, keys.up, dt);
       if ((keysT += dt) > 20 && !document.body.classList.contains('keysgone')) document.body.classList.add('keysgone');
@@ -1289,16 +1444,29 @@ function tick(now) {
       $('#streetName').textContent = sn; $('#street').classList.toggle('none', !sn);
     }
   } else {
-    const m=world.marks.find(m=>m.id==='omari_mosque');
-    const port=world.marks.find(m=>m.id==='gaza_port');
-    intro=reduced.matches?1:Math.min(1,intro+dt/12);
-    $('#skip').hidden=intro>=1;
-    const u=intro*intro*(3-2*intro);
-    const x=Tmix(port.x-260,m.x+58,u), z=Tmix(port.z-80,m.z-64,u);
-    camera.position.set(x, Tmix(52,42,u)+280*Math.sin(Math.PI*u), z);
-    camera.lookAt(x+Tmix(230,-58,u),Tmix(3,14,u),z+Tmix(86,64,u));
-    S.car.group.visible=false;
-    S.x=x;S.z=z;
+    // Opening showroom reveal: slowly orbit the gleaming classic Mercedes-Benz on the lit night street
+    S.car.group.visible = true;
+    S.car.group.position.set(S.x, 0.155, S.z);
+    S.car.group.rotation.set(0, S.h, 0);
+    S.tilt.position.y = 0;
+    S.tilt.rotation.set(0, 0, 0);
+    S.lamp.intensity = lampsNight > 0.25 ? 155 : 0;
+    S.car.headMat.emissiveIntensity = 0.65 + lampsNight * 3.2;
+    if (S.car.amberMat) S.car.amberMat.emissiveIntensity = 0.55 + lampsNight * 1.5;
+    S.car.brakeMat.emissiveIntensity = 0.45 + lampsNight * 1.1;
+    S.orbit = (S.orbit || 0.65) + dt * 0.28;
+    const rad = 6.2 + Math.sin(S.orbit * 0.5) * 0.8;
+    const elev = 1.9 + Math.sin(S.orbit * 0.7) * 0.35;
+    camera.fov = 52;
+    camera.updateProjectionMatrix();
+    camera.position.set(
+      S.x + Math.sin(S.h + S.orbit) * rad,
+      elev,
+      S.z + Math.cos(S.h + S.orbit) * rad
+    );
+    camera.lookAt(S.x, 0.85, S.z);
+    intro = 1;
+    $('#skip').hidden = true;
   }
   cockpit.visible=S.playing && travel.mode==='drive' && S.cam===1;
   rim.rotation.z=S.steer*1.6;
@@ -1313,6 +1481,18 @@ function tick(now) {
     s.material.opacity = u.life * 0.5;
   }
   const dtw = S.paused ? 0 : dt;
+  // Animate distant aircraft/drone nav strobe crossing the sky
+  if (planeState && !S.paused) {
+    planeState.t += dt;
+    const p = planeState.t / planeState.dur;
+    if (p >= 1) { planeState = null; skyPlane.visible = false; }
+    else {
+      const span = planeState.kind === 'drone' ? 750 : 1200;
+      skyPlane.position.set(S.x + (p - 0.5) * span * planeState.dir, planeState.alt, S.z + planeState.zOff);
+      const blink = Math.sin(now / 140) > 0.5;
+      planeWhite.visible = blink;
+    }
+  }
   const [ox, oy, oz] = sunAt;
   S.sun.position.set(S.x + ox, oy, S.z + oz);
   S.sun.target.position.set(S.x, 0, S.z);
