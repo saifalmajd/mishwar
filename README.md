@@ -11,7 +11,7 @@
 [![Arabic & English](https://img.shields.io/badge/Lang-العربية%20%7C%20English-e6b566)](./js/i18n.js)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-[Live Demo](https://mishwar-rouge.vercel.app/) · [Contributing](./CONTRIBUTING.md) · [Sources & Credits](./CREDITS.md) · [Before & After](./docs/verification.md)
+[Live Demo](https://gaza-mishwar.pages.dev/) · [Contributing](./CONTRIBUTING.md) · [Sources & Credits](./CREDITS.md) · [Before & After](./docs/verification.md)
 
 </div>
 
