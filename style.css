@@ -85,15 +85,15 @@ h1{font-family:var(--arab);font-size:clamp(56px,9vh,80px);line-height:1.1;font-w
 .mode{display:flex;align-items:flex-start;gap:16px;text-align:start;background:transparent;border:0;color:var(--t1);padding:12px 16px;border-radius:var(--r);cursor:pointer;min-height:64px;transition:background-color .15s,transform .15s var(--ease)}
 .mode:hover{background:var(--s2)}
 .mode:active{transform:scale(.97)}
-.mode:first-child{background:var(--accent);color:var(--on-accent)}
-.mode:first-child:hover{background:var(--accent-hi)}
+#modes>.mode:first-child{background:var(--accent);color:var(--on-accent)}
+#modes>.mode:first-child:hover{background:var(--accent-hi)}
 .mode .mi{flex:none;display:inline-flex;color:var(--t2);margin-top:2px}
-.mode:first-child .mi{color:var(--on-accent)}
+#modes>.mode:first-child .mi{color:var(--on-accent)}
 .mode .mt{flex:1;display:flex;flex-direction:column;gap:0;min-width:0}
 .mode .mh{display:flex;align-items:baseline;gap:12px}
 .mode .mt b{font-size:var(--f3);font-weight:500;line-height:1.3}
 .mode .mt small{color:var(--t2);font-size:var(--f1);line-height:1.5}
-.mode:first-child .mt small{color:var(--on-accent)}
+#modes>.mode:first-child .mt small{color:var(--on-accent)}
 .mode .mc{color:var(--t3);font-size:var(--f1)}
 .menubar{display:flex;flex-wrap:wrap;gap:4px;margin-top:24px;margin-inline-start:-16px}
 .credit{color:var(--t3);font-size:var(--f1);line-height:1.5;margin-top:8px;padding-top:8px}
@@ -468,16 +468,23 @@ body[data-travel=fly] #touch .ps-btn.util[data-key]{display:grid}
 }
 @media(max-height:520px){#journal{top:68px;max-height:60dvh;width:42vw}}
 
-/* Keep the same creator card near the top of the landing drawer on touch devices. */
+/* The mobile drawer leads with Drive; the other modes are one tap away. */
 .landing-rotate{display:none}
 #menu:lang(en) .brand h1{font-family:var(--ui);font-size:clamp(30px,5.5vw,52px)}
 @media (pointer:coarse){
-  #menu .side>.brand{order:0}
-  #menu .side>.creator-card{order:1;margin-block:10px 0;flex:none}
-  #menu .side>:not(.brand,.creator-card){order:2}
-  #menu .brand h1{font-size:clamp(29px,8vw,44px)}
-  #menu:lang(en) .brand h1{font-size:clamp(28px,7vw,40px)}
-  #menu .lang-btn{align-self:center}
+  #menu .brand{gap:8px}
+  #menu .brand h1{font-size:clamp(27px,7vw,42px)}
+  #menu:lang(en) .brand h1{font-size:clamp(25px,6.8vw,38px)}
+  #menu .brand .khatam{width:28px;height:28px;flex:none}
+  #menu .lang-btn{align-self:center;min-height:44px;padding-inline:9px}
+  #menu .brand>.creator-card{margin:0;padding:0;border:0;background:none;flex:none}
+  #menu .creator-card .cc-info{display:none}
+  #menu .creator-card img{width:36px;height:36px}
+  #menu #modes{display:flex;gap:6px;margin-top:14px;flex:none}
+  #menu .mode-more>summary{box-sizing:border-box;min-height:44px;padding:11px 12px;cursor:pointer;border:1px solid rgba(255,255,255,.16);border-radius:var(--r);color:var(--t1);font-size:14px;line-height:20px}
+  #menu .mode-more>summary::marker{color:var(--accent)}
+  #menu .mode-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #menu .mode-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:4px}
 }
 @media (pointer:coarse) and (orientation:portrait){
   #menu:not([hidden]){display:flex!important}
@@ -489,25 +496,23 @@ body[data-travel=fly] #touch .ps-btn.util[data-key]{display:grid}
 
 /* Give the road more room on short touch screens without shrinking tap targets. */
 @media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
-  #menu .side{width:min(480px,92vw);height:auto;max-height:100dvh;margin-block:auto;padding:6px max(14px,env(safe-area-inset-left),env(safe-area-inset-right));overscroll-behavior:contain}
+  #menu .side{width:min(390px,58vw);height:100%;max-height:100dvh;min-height:0;margin:0;padding:clamp(12px,4vh,24px) max(14px,env(safe-area-inset-left),env(safe-area-inset-right));background:rgba(14,20,24,.93);overscroll-behavior:contain}
   #menu .brand{gap:8px;min-height:44px}
   #menu .brand .khatam{width:28px;height:28px}
   #menu .brand h1,#menu:lang(en) .brand h1{font-size:28px;line-height:1.02}
   #menu .brand-alt{font-size:13px;line-height:1.1}
   #menu .lang-btn{height:44px;padding-inline:10px}
-  #menu .side>.creator-card{margin-block:4px 0;padding:5px 8px;gap:9px}
-  #menu .creator-card img{width:30px;height:30px}
   #menu .tagline{display:none}
-  #menu #modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:6px;flex:none}
-  #menu .mode{min-height:44px;padding:4px 7px;gap:6px;align-items:center}
+  #menu #modes{margin-top:14px}
+  #menu .mode{min-height:44px;padding:4px 11px;gap:7px;align-items:center}
   #menu .mode .mi{margin:0}
   #menu .mode .mi svg{width:19px;height:19px}
   #menu .mode .mh{gap:4px;flex-wrap:wrap;align-content:center}
   #menu .mode .mt b{font-size:14px}
   #menu .mode .mt small{display:none}
-  #menu .menubar{margin:3px 0 0;flex:none}
+  #menu .menubar{margin:6px 0 0;flex:none}
   #menu .menubar .btn{padding:0 9px;gap:6px;font-size:13px}
-  #menu .credit{display:block;margin:0;padding:0;font-size:11px}
+  #menu .credit{display:block;margin-top:auto;padding-top:9px;font-size:11px}
   #bar .grp{padding:0 2px;gap:0}
   #bar .ib{width:44px;height:44px}
   #bar #ghBtn{display:none}
