@@ -1,6 +1,8 @@
-// Arabic first, English one tap away
+// English by default, Arabic one tap away.
 const STR = {
   ar: {
+    pageTitle: 'مشوار · جولة في غزة', brandName: 'مشوار', brandAlternate: 'Mishwar',
+    rotateTitle: 'أدر هاتفك', rotateCopy: 'أدر هاتفك للوضع الأفقي للعب',
     title: 'مشوار', tag: 'جولة في شوارع غزة كما رُسمت على الخريطة. «مشوار»: رحلة بلا سبب.',
     roam: 'تجوّل حر', roamSub: 'بلا هدف. اعثر على أماكن غزة المشهورة.',
     taxi: 'وردية تاكسي', taxiSub: 'أقِلّ الركاب وأوصلهم.',
@@ -16,6 +18,8 @@ const STR = {
     fare: 'أجرة', gear: 'ترس',
   },
   en: {
+    pageTitle: 'Mishwar · A Drive Through Gaza', brandName: 'Mishwar', brandAlternate: 'مشوار',
+    rotateTitle: 'Rotate your phone', rotateCopy: 'Turn your phone to landscape to play',
     title: 'mishwar', tag: 'a drive through Gaza, as the streets were drawn on the map. mishwar: a trip with no real reason.',
     roam: 'Free roam', roamSub: 'No goal. Find the famous places of Gaza.',
     taxi: 'Taxi shift', taxiSub: 'Pick people up, get them there.',
@@ -103,9 +107,10 @@ Object.assign(STR.ar, {
   radioStatusPlaying: 'بث مباشر',
   radioStatusError: 'تعذر تشغيل المحطة حاليًا. جرّب محطة أخرى.',
   radioStop: 'إيقاف الراديو',
-  radioGuidePlaying: 'اضغط للتغيير أو × للإيقاف',
-  radioGuideError: 'اضغط لاختيار محطة أخرى',
-  radioStopHint: 'اضغط × أو اختر «متوقف» من الراديو لإيقافه',
+  fullscreenTitle: 'هل تريد اللعب بملء الشاشة؟',
+  fullscreenBody: 'يمكنك الرجوع إلى العرض العادي من المتصفح في أي وقت.',
+  fullscreenAccept: 'ملء الشاشة',
+  fullscreenSkip: 'متابعة دون ملء الشاشة',
   lblRadioVol: 'صوت الراديو',
   lblQuickActions: 'أدوات القيادة والاستكشاف',
   btnCamera: 'تغيير الكاميرا',
@@ -146,7 +151,7 @@ Object.assign(STR.en, {
   lblTraffic: 'Traffic density', lblPeds: 'Pedestrian density', descPedsReload: 'Takes effect on the next start.', lblTime: 'Time of day', time0: 'Day', time1: 'Sunset', time2: 'Night', descTime: 'Used when free roam and taxi begin.',
   lblCredits: 'Map Data', creditsFull: 'Streets & buildings © OpenStreetMap contributors (ODbL).',
   creditsLink: 'OpenStreetMap', lblAbout: 'About', aboutText: 'Mishwar: a driving game on the streets of Gaza.',
-  lblCreator: 'Creator', creatorName: 'Saif Almajd',
+  lblCreator: 'Creator', creatorName: 'SaifAlmajd',
   lblContribute: 'Contribute', contributeText: 'Mishwar is open source — contributions and ideas are welcome on GitHub:',
   on: 'on', off: 'off', on2: 'On', off2: 'Off',
   welTitle: 'Gaza, a city on the sea', welSub: 'A city on the sea, thousands of years old.',
@@ -184,9 +189,10 @@ Object.assign(STR.en, {
   radioStatusPlaying: 'Live now',
   radioStatusError: 'Stream unavailable right now. Try another station.',
   radioStop: 'Stop radio',
-  radioGuidePlaying: 'Click to switch · × to stop',
-  radioGuideError: 'Click to pick another station',
-  radioStopHint: 'Click × or pick “Off” in Radio to stop',
+  fullscreenTitle: 'Play in fullscreen?',
+  fullscreenBody: 'You can leave fullscreen any time using your browser controls.',
+  fullscreenAccept: 'Go fullscreen',
+  fullscreenSkip: 'Continue without fullscreen',
   lblRadioVol: 'Radio volume',
   lblQuickActions: 'Driving & Explore Tools',
   btnCamera: 'Switch camera',
@@ -201,17 +207,21 @@ Object.assign(STR.en, {
   contributeBtn: 'Contribute on GitHub',
 });
 
-export let lang = (() => { try { return localStorage.getItem('mishwar.lang') || 'ar'; } catch { return 'ar'; } })();
+export let lang = (() => { try { return localStorage.getItem('mishwar.lang') === 'ar' ? 'ar' : 'en'; } catch { return 'en'; } })();
 export const t = (k, ...a) => { const v = STR[lang][k] ?? STR.en[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
 export const has = (k) => k in STR[lang] || k in STR.en;
 export const pick = (o) => (lang === 'ar' && o.ar ? { ...o, ...o.ar } : o);
 // western digits in both languages: one number format across the dial, the HUD and the menus
 export const digits = (s) => String(s);
-export function setLang(l) {
-  lang = l;
-  try { localStorage.setItem('mishwar.lang', l); } catch {}
-  document.documentElement.lang = l;
-  document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+export function setLang(l, { persist = true } = {}) {
+  lang = l === 'ar' ? 'ar' : 'en';
+  if (persist) { try { localStorage.setItem('mishwar.lang', lang); } catch {} }
+  document.title = t('pageTitle');
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  for (const el of document.querySelectorAll('[data-t]')) {
+    if (has(el.dataset.t)) el.textContent = t(el.dataset.t);
+    if (['lang', 'brandAlternate'].includes(el.dataset.t)) el.lang = lang === 'ar' ? 'en' : 'ar';
+  }
   for (const el of document.querySelectorAll('[data-ttl]')) { el.title = t(el.dataset.ttl); el.setAttribute('aria-label', el.title); }
 }

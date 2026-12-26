@@ -1,7 +1,7 @@
 // everyday traffic for Gaza's streets: taxis, sedans, hatchbacks, vans, minibuses, pickups.
 // Each kind is a lofted body (see car.js buildKit): geometry is built once per kind and shared between
 // all instances; paint materials are cached per colour. Front is +Z, the vehicle's left is +X.
-import { buildKit, assemble, sharedMats, paintMat, plateMaterial } from './car.js';
+import { buildKit, assemble, sharedMats, paintMat, plateMaterial } from './car.js?v=contact-1';
 
 export const VEHICLE_KINDS = ['sedan', 'hatch', 'van', 'pickup', 'taxi', 'minibus'];
 

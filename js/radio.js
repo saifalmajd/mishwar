@@ -18,7 +18,7 @@ export class LiveRadio {
     this.el = new Audio();
     this.el.preload = 'none';
     this.stationId = 'off';
-    this.volume = 0.8;
+    this.volume = 0.5;
     this.muted = false;
     this.status = 'idle'; // idle | loading | playing | error
     this.listeners = new Set();
@@ -46,7 +46,7 @@ export class LiveRadio {
   current() { return RADIO_STATIONS.find((s) => s.id === this.stationId) || RADIO_STATIONS[0]; }
 
   setVolume(v) {
-    this.volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.8));
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.5));
     this.el.volume = this.muted ? 0 : this.volume;
   }
 
