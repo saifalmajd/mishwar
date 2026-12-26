@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>مشوار · جولة في غزة</title>
+<title>Mishwar · A Drive Through Gaza</title>
 <meta name="description" content="لعبة قيادة في شوارع مدينة غزة كما كانت: البلدة القديمة، طريق البحر، والميناء. A driving game on the real streets of Gaza City.">
 <meta name="theme-color" content="#0e1418">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,6 +18,7 @@
 <meta name="twitter:description" content="Drive a classic W124 Mercedes through a remembered Gaza City.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23141c21'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23e6b566' stroke-width='3'/><path d='M16 16v9M16 16l-8-3M16 16l8-3' stroke='%23e6b566' stroke-width='3'/></svg>">
 <link rel="stylesheet" href="style.css">
+<style>html[lang="en"] .creator-name [lang="ar"],html[lang="ar"] .creator-name [lang="en"]{display:none}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -26,19 +27,20 @@
   <div class="side">
     <header class="brand">
       <svg class="khatam" viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M20 20h60v60H20zM50 3.4L96.6 50 50 96.6 3.4 50zM50 33a17 17 0 1 0 0 34 17 17 0 0 0 0-34z"/></svg>
-      <div class="names"><h1>مشوار</h1><p class="latin">Mishwar</p></div>
-      <button class="btn lang-btn" id="langBtn" data-act="lang"><span data-ic="globe" data-s="18"></span><span data-t="lang">English</span></button>
+      <div class="names"><h1 data-t="brandName">Mishwar</h1><p class="brand-alt" data-t="brandAlternate" dir="auto" lang="ar">مشوار</p></div>
+      <button class="btn lang-btn" id="langBtn" data-act="lang"><span data-ic="globe" data-s="18"></span><span data-t="lang" lang="ar">العربية</span></button>
     </header>
     <p class="tagline" data-t="tagline"></p>
+    <p class="landing-rotate" data-t="rotateCopy">Turn your phone to landscape to play</p>
     <div id="modes"></div>
     <nav class="menubar">
       <button class="btn ghost" data-act="settings"><span data-ic="settings"></span><span data-t="settings"></span></button>
       <button class="btn ghost" data-act="howto"><span data-ic="help"></span><span data-t="howto"></span></button>
     </nav>
     <div class="creator-card">
-      <img src="https://github.com/saifalmajd.png?size=96" alt="سيف المجد" width="44" height="44" loading="lazy" onerror="this.style.display='none'">
+      <img src="https://github.com/saifalmajd.png?size=96" alt="" width="44" height="44" loading="lazy" onerror="this.style.display='none'">
       <div class="cc-info">
-        <b>سيف المجد</b>
+        <b class="creator-name"><span lang="en" dir="ltr">SaifAlmajd</span><span lang="ar" dir="rtl">سيف المجد</span></b>
         <div class="cc-links">
           <a href="https://github.com/saifalmajd" target="_blank" rel="noopener">GitHub</a>
           <span>·</span>
@@ -75,10 +77,6 @@
   </div>
   <div id="more" hidden></div>
   <div id="goal"><i id="arrow" data-ic="nav"></i><span id="goalText"></span><span id="goalDist"></span></div>
-  <div id="radioPill" hidden>
-    <button id="radioPillMain" type="button"><i class="rd-dot"></i><span data-ic="music" data-s="16"></span><b id="radioName"></b><small id="radioGuide"></small></button>
-    <button id="radioStop" type="button" data-act="radioStop" data-ttl="radioStop"><span data-ic="close" data-s="14"></span></button>
-  </div>
   <div id="strikes" hidden><span id="strikesLabel"></span><b id="strikesVal">0 / 3</b></div>
   <div id="card" hidden></div>
   <canvas id="mini" width="360" height="360" data-act="map"></canvas>
@@ -111,8 +109,8 @@
 </aside>
 <dialog id="passport"><button class="ib dismiss" data-ic="close"></button><h2></h2><input type="search" dir="auto"><div class="leaves"></div></dialog>
 <div id="bigmap"  hidden><canvas id="big"></canvas><p data-t="mapHint"></p></div>
-<div id="rotate" hidden><div class="rot-card"><span data-ic="rotate" data-s="48"></span><b>أدر الهاتف للوضع الأفقي</b><small>Rotate your phone to landscape to play</small></div></div>
-<div id="loading"><div class="ld"><b>مشوار</b><progress max="100" value="0"></progress><span data-t="loading">نبني الشوارع…</span></div></div>
+<div id="rotate" hidden><div class="rot-card"><span data-ic="rotate" data-s="48"></span><b data-t="rotateTitle">Rotate your phone</b><small data-t="rotateCopy">Turn your phone to landscape to play</small></div></div>
+<div id="loading"><div class="ld"><b data-t="brandName">Mishwar</b><progress max="100" value="0"></progress><span data-t="loading">Building the streets…</span></div></div>
 <script type="module" src="js/game.js"></script>
 </body>
 </html>
