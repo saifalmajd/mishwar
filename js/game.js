@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, onRoad } from './world.js';
-import { makeCar } from './car.js';
+import { makeCar } from './car.js?v=contact-1';
 import { GameAudio } from './audio.js?v=drive-start-1';
 import { makeSky } from './sky.js';
 import { t, pick, digits, lang, setLang } from './i18n.js';
@@ -257,7 +257,7 @@ const ui = initUI({
   S: () => S, PLACES, radio, begin, passport() { begin('roam'); travel.openBook(); }, travel(mode) { begin('roam'); travel.change(mode); if (mode === 'fly') travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l), unlockAudio: () => audio.unlock(),
 });
-const vehMod = await import('./vehicles.js').catch(() => null);
+const vehMod = await import('./vehicles.js?v=contact-1').catch(() => null);
 spawnNearStart();
 spawnTraffic();
 if (peopleMod) { try { S.people = peopleMod.makePeople(THREE, scene, graph, { count: Math.max(8, Math.round(130 * cfg.peds)) }); } catch (e) { console.warn('people', e); } }
@@ -837,6 +837,7 @@ function warnBadDriver(kind) {
 // Contact between the two rotated body outlines. Circle checks only reject
 // distant pairs; they never decide when to play a bump or show a warning.
 function bodyContact(player, dx, dz, yaw, other, heading) {
+  if (!player || !other) return null;
   const reach = player.radius + other.radius;
   if (dx * dx + dz * dz >= reach * reach) return null;
   const rotated = (shape, ox, oz, h) => {
@@ -860,11 +861,39 @@ function bodyContact(player, dx, dz, yaw, other, heading) {
   return { nx, nz, depth };
 }
 
+// Earlier cached car modules do not supply a footprint. Rebuild a conservative
+// outline from their visible bodywork once, without lamps, mirrors, or wheels.
+const fallbackFootprints = new WeakMap();
+function footprintFor(group) {
+  const shape = group.userData.footprint;
+  if (shape?.hull?.length >= 3 && Number.isFinite(shape.radius) && shape.radius > 0) return shape;
+  if (fallbackFootprints.has(group)) return fallbackFootprints.get(group);
+  const box = new THREE.Box3();
+  group.traverse((mesh) => {
+    if (!mesh.isMesh || !['paint', 'trim', 'cladding'].includes(mesh.name)) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    box.union(mesh.geometry.boundingBox);
+  });
+  const { min, max } = box;
+  const w = max.x - min.x, l = max.z - min.z;
+  let fallback = null;
+  if (Number.isFinite(w) && Number.isFinite(l) && w > 0 && l > 0) {
+    const x0 = min.x + 0.03, x1 = max.x - 0.03, z0 = min.z + 0.03, z1 = max.z - 0.03;
+    const cx = w * 0.12, cz = l * 0.085;
+    const hull = [[x0+cx,z0],[x1-cx,z0],[x1,z0+cz],[x1,z1-cz],[x1-cx,z1],[x0+cx,z1],[x0,z1-cz],[x0,z0+cz]];
+    fallback = { hull, radius: Math.max(...hull.map(([x,z]) => Math.hypot(x,z))) };
+  }
+  fallbackFootprints.set(group, fallback);
+  return fallback;
+}
+
 function collideTraffic() {
+  const player = footprintFor(S.car.group);
+  if (!player) return;
   for (const t of S.traffic) {
     if (t.off || !t.g.visible) continue;
     const dx = t.g.position.x - S.x, dz = t.g.position.z - S.z;
-    const hit = bodyContact(S.car.group.userData.footprint, dx, dz, S.h, t.g.userData.footprint, t.g.rotation.y);
+    const hit = bodyContact(player, dx, dz, S.h, footprintFor(t.g), t.g.rotation.y);
     if (!hit) continue;
     const {nx,nz,depth} = hit;
     S.x += nx * depth; S.z += nz * depth;
