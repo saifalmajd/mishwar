@@ -51,41 +51,18 @@ const real = new GameAudio();
 const audio = new Proxy(real, { get: (o, k) => (...args) => { try { const r = o[k](...args); r?.catch?.(console.warn); return r; } catch (e) { console.warn(e); } } });
 const radio = new LiveRadio();
 let radioAutoTimer = null;
-function syncRadioPill(st, station) {
-  const pill = $('#radioPill');
+function syncRadioButton(st, station) {
   const btn = $('#radioBtn');
-  if (btn) {
-    const active = !!(station && station.id !== 'off');
-    btn.classList.toggle('on', active);
-    btn.dataset.st = active ? st || 'idle' : '';
-  }
-  if (!pill) return;
-  if (!S?.playing || !station || station.id === 'off') {
-    pill.hidden = true;
-    return;
-  }
-  pill.hidden = false;
-  pill.dataset.st = st || 'idle';
-  $('#radioName').textContent = lang === 'ar' ? station.ar : station.name;
-  $('#radioGuide').textContent = st === 'loading'
-    ? (lang === 'ar' ? 'جاري التشغيل…' : 'Connecting…')
-    : st === 'error'
-      ? t('radioGuideError')
-      : t('radioGuidePlaying');
+  if (!btn) return;
+  const active = !!(station && station.id !== 'off');
+  btn.classList.toggle('on', active);
+  btn.dataset.st = active ? st || 'idle' : '';
+  const statusKey = st === 'playing' ? 'radioStatusPlaying' : st === 'loading' ? 'radioStatusLoading' : st === 'error' ? 'radioStatusError' : 'radioStatusIdle';
+  const label = active ? `${t('radio')}: ${lang === 'ar' ? station.ar : station.name} · ${t(statusKey)}` : t('radio');
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
 }
-$('#radioPillMain')?.addEventListener('click', () => {
-  clearTimeout(radioAutoTimer);
-  ui?.openRadio?.();
-});
-radio.onStatus((st, station) => {
-  syncRadioPill(st, station);
-  if (S?.playing && !S?.paused && !document.hidden) audio.resume();
-  if (st === 'error' && station && station.id !== 'off') {
-    ui?.toast?.(t('radioStatusError'), { kind: 'warn', ms: 3200, ic: 'music' });
-  } else if (st === 'playing' && station && station.id !== 'off') {
-    ui?.toast?.(`${lang === 'ar' ? station.ar : station.name} · ${t('radioStatusPlaying')} — ${t('radioStopHint')}`, { kind: 'ok', ms: 4200, ic: 'music' });
-  }
-});
+radio.onStatus(syncRadioButton);
 
 let hour = 8.5, sunAt = TIMES[0].at;
 let S = null, composer = null, gtao = null;
@@ -277,7 +254,7 @@ function savedStamps() {
 S = { scene, world, car, tilt, lamp, sun, hemi, beacon, graph, found: savedStamps(), time: 0, cam: 0, cruise: false, job: null, drive: null, money: 0, v: { x: 0, z: 0 }, x: 0, z: 0, h: 0, steer: 0, path: null, traffic: [], camPos: new THREE.Vector3(), jobT: 0, roll: 0, pitch: 0, lastFwd: 0, fov: 62, playing: false, orbit: 0, scrape: 0, musicOn: false, paused: false, mode: 'roam', playedT: 0, strikes: 0, lastWarn: 0, flameT: 0, lobbyTimer: null };
 const ui = initUI({
   S: () => S, PLACES, radio, begin, passport() { begin('roam'); travel.openBook(); }, travel(mode) { begin('roam'); travel.change(mode); if (mode === 'fly') travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
-  get actions() { return actions; }, setLang: (l) => actions.lang(l),
+  get actions() { return actions; }, setLang: (l) => actions.lang(l), unlockAudio: () => audio.unlock(),
 });
 const vehMod = await import('./vehicles.js').catch(() => null);
 spawnNearStart();
@@ -288,7 +265,7 @@ setTime(0);
 applyAllSettings();
 S.map = drawMap(data);
 audio.setStation('gaza');
-applyLang(lang);
+applyLang(lang, { persist: false });
 await progress(100);
 $('#loading').hidden = true;
 $('#menu').hidden = false;
@@ -354,7 +331,7 @@ function applyAllSettings() {
 }
 function applyVolumes() {
   audio.setVolumes({ master: cfg.master, engine: cfg.engine, fx: cfg.fx, music: cfg.music });
-  radio.setVolume(cfg.master * cfg.music);
+  radio.setVolume(cfg.master * cfg.radioVolume);
   radio.setMuted(real.muted);
 }
 settings.on((k) => {
@@ -362,12 +339,12 @@ settings.on((k) => {
   else if (k === 'traffic') applyTraffic();
   else if (k === 'peds') S.people?.setDensity?.(cfg.peds);
   else if (k === 'minimap' || k === 'keysHint' || k === 'speedo') applyHud();
-  else if (['master', 'engine', 'fx', 'music'].includes(k)) applyVolumes();
+  else if (['master', 'engine', 'fx', 'music', 'radioVolume'].includes(k)) applyVolumes();
   else if (k === 'gearbox') { eng.auto = cfg.gearbox === 'auto'; applyHud(); }
   else if (k === 'radio') {
     clearTimeout(radioAutoTimer);
     if (cfg.radio !== 'off' && S.musicOn) { audio.toggleMusic(); S.musicOn = false; syncSoundButtons(); }
-    syncRadioPill(radio.status, radio.current());
+    syncRadioButton(radio.status, radio.current());
   }
   if (k === 'keysHint' && cfg.keysHint) { keysT = 0; document.body.classList.remove('keysgone'); }
   else if (k === 'time') { if (S.playing && !S.drive) setTime(cfg.time); }
@@ -571,6 +548,7 @@ function vehicle(i) {
   const body = new THREE.Mesh(boxBody, new THREE.MeshStandardMaterial({ color: kind === 'taxi' ? 0xf2b705 : colors[i % colors.length], roughness: 0.4, metalness: 0.4 }));
   body.castShadow = true;
   g.add(body, new THREE.Mesh(boxCab, glass));
+  g.userData.footprint = { hull: [[-.95,-2.1],[.95,-2.1],[.95,2.1],[-.95,2.1]], radius: Math.hypot(.95, 2.1) };
   return g;
 }
 function spawnTraffic() {
@@ -587,29 +565,33 @@ function respawn(t, anywhere) {
   const pool = S.graph.filter((n) => { const d = Math.hypot(n.x - S.x, n.z - S.z); return d > (anywhere ? 30 : 140) && d < 340 && (anywhere || ((n.x - S.x) * v[0] + (n.z - S.z) * v[1]) / d < 0.1); });
   const a = pool[(Math.random() * pool.length) | 0] || S.graph[(Math.random() * S.graph.length) | 0];
   const e = a.out[(Math.random() * a.out.length) | 0];
-  Object.assign(t, { a, b: e.to, w: e.w, t: Math.random() * 0.7, speed: 0 });
+  Object.assign(t, { a, b: e.to, w: e.w, t: Math.random() * 0.7, speed: 0, bumpX: 0, bumpZ: 0, bumpBrake: 0 });
   if (t.parked) t.park = (Math.random() < 0.5 ? 1 : -1);
 }
 function moveTraffic(dt) {
   for (const t of S.traffic) {
     if (t.off) continue;
     let p = lanePoint(t.a, t.b, t.t, t.w);
+    // Keep contact displacement through the render, then settle back toward the lane.
+    const settle = Math.exp(-dt * 5);
+    t.bumpX *= settle; t.bumpZ *= settle;
+    t.bumpBrake = Math.max(0, t.bumpBrake - dt);
     if (t.parked) {
       // parked at the kerb, centre line shifted to the side
       const cx = t.a.x + (t.b.x - t.a.x) * t.t, cz = t.a.z + (t.b.z - t.a.z) * t.t, off = (t.w / 2 - 1.15) * t.park;
-      t.g.position.set(cx - Math.cos(p.h) * off, .15, cz + Math.sin(p.h) * off);
+      t.g.position.set(cx - Math.cos(p.h) * off + t.bumpX, .15, cz + Math.sin(p.h) * off + t.bumpZ);
       t.g.rotation.y = p.h;
       if (Math.hypot(p.x - S.x, p.z - S.z) > 380) respawn(t);
     } else {
       const fx = Math.sin(p.h), fz = Math.cos(p.h);
       const blocked = (x, z) => { const dx = x - p.x, dz = z - p.z, ahead = dx * fx + dz * fz; return ahead > 0 && ahead < 10 && Math.abs(dx * fz - dz * fx) < 2.2; };
-      const stop = S.people?.ahead(p.x, p.z, fx, fz, 10) || blocked(S.x, S.z) || S.traffic.some((o) => o !== t && !o.off && !o.parked && blocked(o.g.position.x, o.g.position.z) && (Math.cos(o.g.rotation.y - p.h) > 0.3));
+      const stop = t.bumpBrake > 0 || S.people?.ahead(p.x, p.z, fx, fz, 10) || blocked(S.x, S.z) || S.traffic.some((o) => o !== t && !o.off && !o.parked && blocked(o.g.position.x, o.g.position.z) && (Math.cos(o.g.rotation.y - p.h) > 0.3));
       t.speed += Math.max(-14 * dt, Math.min(3 * dt, (stop ? 0 : t.top) - t.speed));
       t.g.userData.setBrake?.(stop || t.speed > t.top + 0.5);
       t.t += (t.speed * dt) / p.L;
       if (t.t >= 1) { const e = nextEdge(t.a, t.b); Object.assign(t, { a: t.b, b: e.to, w: e.w, t: 0 }); }
       p = lanePoint(t.a, t.b, t.t, t.w);
-      t.g.position.set(p.x, .15, p.z);
+      t.g.position.set(p.x + t.bumpX, .15, p.z + t.bumpZ);
       const turn = Math.atan2(Math.sin(p.h - t.g.rotation.y), Math.cos(p.h - t.g.rotation.y));
       t.g.rotation.y += turn * Math.min(1, dt * 8);
       if (Math.hypot(p.x - S.x, p.z - S.z) > 380) respawn(t);
@@ -693,6 +675,12 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+// A real gameplay gesture can recover a context interrupted by the browser.
+const recoverSound = (e) => {
+  if (e.isTrusted && !e.repeat && S.playing && !S.paused && !document.hidden && real.c?.state !== 'running') audio.start();
+};
+addEventListener('pointerup', recoverSound, { capture: true, passive: true });
+addEventListener('keydown', recoverSound, { capture: true });
 $('#touch')?.addEventListener('contextmenu', (e) => e.preventDefault());
 for (const b of document.querySelectorAll('[data-key]')) {
   const set = (v) => (e) => { e.preventDefault(); keys[b.dataset.key] = v; if (v && b.dataset.key === 'sup') actions.shiftUp(); if (v && b.dataset.key === 'sdn') actions.shiftDown(); };
@@ -845,6 +833,61 @@ function warnBadDriver(kind) {
   }
 }
 
+// Contact between the two rotated body outlines. Circle checks only reject
+// distant pairs; they never decide when to play a bump or show a warning.
+function bodyContact(player, dx, dz, yaw, other, heading) {
+  const reach = player.radius + other.radius;
+  if (dx * dx + dz * dz >= reach * reach) return null;
+  const rotated = (shape, ox, oz, h) => {
+    const c = Math.cos(h), s = Math.sin(h);
+    return shape.hull.map(([x, z]) => [ox + x * c + z * s, oz - x * s + z * c]);
+  };
+  const a = rotated(player, 0, 0, yaw), b = rotated(other, dx, dz, heading);
+  let depth = Infinity, nx = 0, nz = 0;
+  for (const shape of [a,b]) for (let i = 0; i < shape.length; i++) {
+    const [x0,z0] = shape[i], [x1,z1] = shape[(i + 1) % shape.length];
+    const length = Math.hypot(x1 - x0, z1 - z0);
+    if (length < 1e-6) continue;
+    const x = (z1 - z0) / length, z = (x0 - x1) / length;
+    let al = Infinity, ah = -Infinity, bl = Infinity, bh = -Infinity;
+    for (const p of a) { const n = p[0] * x + p[1] * z; al = Math.min(al,n); ah = Math.max(ah,n); }
+    for (const p of b) { const n = p[0] * x + p[1] * z; bl = Math.min(bl,n); bh = Math.max(bh,n); }
+    const left = ah - bl, right = bh - al, overlap = Math.min(left,right);
+    if (overlap <= 0) return null;
+    if (overlap < depth) { depth = overlap; nx = left < right ? -x : x; nz = left < right ? -z : z; }
+  }
+  return { nx, nz, depth };
+}
+
+function collideTraffic() {
+  for (const t of S.traffic) {
+    if (t.off || !t.g.visible) continue;
+    const dx = t.g.position.x - S.x, dz = t.g.position.z - S.z;
+    const hit = bodyContact(S.car.group.userData.footprint, dx, dz, S.h, t.g.userData.footprint, t.g.rotation.y);
+    if (!hit) continue;
+    const {nx,nz,depth} = hit;
+    S.x += nx * depth; S.z += nz * depth;
+    const into = S.v.x * nx + S.v.z * nz;
+    if (into >= 0) continue;
+    // The struck car yields slightly, but never rotates in response to a bump.
+    if (into < -1) {
+      const limit = t.parked ? 0.24 : 0.65;
+      const nudge = Math.min(limit, -into * 0.06, depth * 0.55);
+      const bx = t.bumpX - nx * nudge, bz = t.bumpZ - nz * nudge;
+      const scale = Math.min(1, limit / Math.max(0.001, Math.hypot(bx, bz)));
+      t.bumpX = bx * scale; t.bumpZ = bz * scale;
+      if (!t.parked) t.bumpBrake = Math.max(t.bumpBrake, Math.min(0.55, -into * 0.06));
+    }
+    S.v.x -= nx * into * 0.85; S.v.z -= nz * into * 0.85;
+    S.v.x *= 0.9; S.v.z *= 0.9;
+    if (into < -2.2) {
+      audio.bump(Math.min(1, -into / 22));
+      S.shakeT = 0.25;
+      warnBadDriver('car');
+    }
+  }
+}
+
 function driveStep(dt) {
   if (keys.up || keys.down || keys.left || keys.right || keys.turbo) { if (S.cruise) actions.cruise(); }
   if (S.cruise) {
@@ -869,33 +912,7 @@ function driveStep(dt) {
   fz = Math.cos(S.h);
   S.v.x = fx * fwd + fz * side;
   S.v.z = fz * fwd - fx * side;
-  // No hard-stop! Bouncing momentum collision with other cars
   const spd = Math.hypot(S.v.x, S.v.z);
-  for (const t of S.traffic) {
-    if (t.off) continue;
-    const dx = S.x - t.g.position.x, dz = S.z - t.g.position.z;
-    const d = Math.hypot(dx, dz), minD = 3.1;
-    if (d < minD && d > 0.01) {
-      const nx = dx / d, nz = dz / d, push = (minD - d) * 0.7;
-      S.x += nx * push; S.z += nz * push;
-      // Nudge the other car slightly out of the way
-      t.g.position.x -= nx * (minD - d) * 0.55;
-      t.g.position.z -= nz * (minD - d) * 0.55;
-      t.g.rotation.y += (nx * fz - nz * fx) * 0.18;
-      // Preserve momentum: glance instead of hard-stopping!
-      const into = S.v.x * nx + S.v.z * nz;
-      if (into < 0) {
-        S.v.x -= nx * into * 0.85;
-        S.v.z -= nz * into * 0.85;
-        S.v.x *= 0.9; S.v.z *= 0.9;
-        if (spd > 3) {
-          audio.bump(Math.min(1, spd / 22));
-          S.shakeT = 0.25;
-          warnBadDriver('car');
-        }
-      }
-    }
-  }
   // Pedestrian contact: never hard-stop! Count strike (max 3 -> lobby)
   if (spd > 2.2 && S.people?.hitCar) {
     const hits = S.people.hitCar(S.x + fx * 1.45, S.z + fz * 1.45, 1.75);
@@ -935,6 +952,7 @@ function driveStep(dt) {
         if (into < -5) audio.bump(Math.min(0.85, -into / 28));
       }
     }
+    collideTraffic();
   }
   audio.scrape?.(S.scrape);
   S.scrape *= 0.8;
@@ -1316,7 +1334,6 @@ function begin(mode) {
   $('#skip').click();
   travel.change('drive', true);
   audio.start();
-  audio.resume();
   ui.hidePause();
 
   if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; }
@@ -1335,14 +1352,14 @@ function begin(mode) {
   $('#card').hidden = true;
   snapCamera();
   S.camPos.copy(camera.position);
-  // Auto-turn on live Palestinian radio a few seconds into the drive + show the on-screen guide pill
+  // Auto-turn on live Palestinian radio a few seconds into the drive
   clearTimeout(radioAutoTimer);
   radioAutoTimer = setTimeout(() => {
     if (!S.playing || S.musicOn || radio.stationId !== 'off') return;
     const targetId = cfg.radio && cfg.radio !== 'off' ? cfg.radio : 'quran';
     const st = radio.play(targetId);
     settings.set('radio', st.id);
-    syncRadioPill(radio.status, st);
+    syncRadioButton(radio.status, st);
   }, 3200);
 }
 function ensurePlaying() { if (S.paused) actions.resume(); if (!S.playing) begin('roam'); }
@@ -1355,15 +1372,15 @@ function goToPlace(id) {
   snapCamera(); S.camPos.copy(camera.position);
   if (m) { travel.change('fly'); travel.go(m); }
 }
-function applyLang(l) {
-  setLang(l);
+function applyLang(l, options) {
+  setLang(l, options);
   ui.refresh();
   if (window.__boot) travel.labels();
   $('#photoBtn').title = $('#photoBtn').ariaLabel = tr('Photo mode · G', 'وضع التصوير · G');
   $('#photo span').textContent = tr('Time of day', 'الوقت');
   $('#savePhoto').textContent = tr('Save PNG', 'حفظ PNG');
   syncSoundButtons();
-  syncRadioPill(radio.status, radio.current());
+  syncRadioButton(radio.status, radio.current());
   if (S) updateStrikesHud();
   buildKeybar();
 }
@@ -1390,7 +1407,7 @@ const actions = {
   gearbox() { eng.auto = !eng.auto; settings.set('gearbox', eng.auto ? 'auto' : 'manual'); ui.notify('gearbox'); card(t('gearboxTitle'), t(eng.auto ? 'auto' : 'manual'), lang === 'ar' ? 'اضغط V للتبديل. E رفع الترس، Q خفض الترس.' : 'V switches. E shifts up, Q shifts down.', 2200); },
   lang(l) { applyLang(typeof l === 'string' ? l : lang === 'ar' ? 'en' : 'ar'); },
   // back to the main menu
-  menu() { clearTimeout(radioAutoTimer); radio.stop(); syncRadioPill('idle', null); if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; } S.playing = false; S.paused = false; S.cruise = false; S.strikes = 0; updateStrikesHud(); ui.hidePause(); ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(cfg.time); },
+  menu() { clearTimeout(radioAutoTimer); radio.stop(); syncRadioButton('idle', null); if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; } S.playing = false; S.paused = false; S.cruise = false; S.strikes = 0; updateStrikesHud(); ui.hidePause(); ui.endTutorial(); $('#hud').hidden = $('#bigmap').hidden = true; ui.buildMenu(); $('#menu').hidden = false; audio.pause(); setTime(cfg.time); },
   pause() { if (!S.playing || S.paused) return; more.hidden = true; S.paused = true; for (const k in keys) keys[k] = false; audio.pause(); radio.pause(); ui.showPause(); },
   resume() { if (!S.paused) return; S.paused = false; ui.hidePause(); ui.closeSettings(); audio.resume(); radio.resume(); },
   restart() { begin(S.mode); },
@@ -1406,7 +1423,7 @@ const actions = {
     clearTimeout(radioAutoTimer);
     const on = audio.toggleMusic();
     S.musicOn = on;
-    if (on && radio.stationId !== 'off') { radio.stop(); settings.set('radio', 'off'); syncRadioPill('idle', null); }
+    if (on && radio.stationId !== 'off') { radio.stop(); settings.set('radio', 'off'); syncRadioButton('idle', null); }
     syncSoundButtons();
   },
   radio() {
@@ -1418,7 +1435,7 @@ const actions = {
     clearTimeout(radioAutoTimer);
     radio.stop();
     settings.set('radio', 'off');
-    syncRadioPill('idle', null);
+    syncRadioButton('idle', null);
   },
   mute() { const m = audio.toggleMute(); radio.setMuted(real.muted); syncSoundButtons(); return m; },
   horn() { audio.horn(); ui.notify('horn'); },

@@ -595,9 +595,46 @@ export const paintMat = (T, color, dirt = 0) => {
   return new T.MeshPhysicalMaterial({ color: c, metalness: dirt === 2 ? 0.3 : 0.5, roughness: [0.3, 0.5, 0.6][dirt], clearcoat: [1, 0.45, 0.15][dirt], clearcoatRoughness: [0.08, 0.25, 0.4][dirt], envMapIntensity: 1.2, shadowSide: T.DoubleSide });
 };
 
+// Project just the solid bodywork onto the road. Mirrors, shadows and lights
+// do not count, so a close pass is not treated as an impact.
+function chassisFootprint(body) {
+  const samples = new Map();
+  for (const name of ['paint', 'trim', 'cladding']) {
+    const pos = body[name]?.attributes.position;
+    if (!pos) continue;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      // Keep the hull inside the skin, even at bevelled corners.
+      const key = `${Math.round(x * 100)},${Math.round(z * 100)}`;
+      if (!samples.has(key)) samples.set(key, [x, z]);
+    }
+  }
+  const pts = [...samples.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const chain = (ordered) => {
+    const h = [];
+    for (const p of ordered) {
+      while (h.length > 1) {
+        const [a, b] = h.slice(-2);
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        h.pop();
+      }
+      h.push(p);
+    }
+    return h.slice(0, -1);
+  };
+  const hull = chain(pts).concat(chain(pts.reverse()));
+  for (let i = hull.length - 1; i >= 0 && hull.length > 4; i--) {
+    const [ax, az] = hull[(i + hull.length - 1) % hull.length], [bx, bz] = hull[(i + 1) % hull.length];
+    const [x, z] = hull[i], dx = bx - ax, dz = bz - az;
+    if (Math.abs(dx * (z - az) - dz * (x - ax)) < 0.012 * Math.hypot(dx, dz)) hull.splice(i, 1);
+  }
+  return { hull, radius: Math.max(...hull.map(p => Math.hypot(...p))) };
+}
+
 // ---------------------------------------------------------------- assembly
 export function assemble(T, kit, mats) {
   const S = kit.S, W = S.wheels, group = new T.Group(), wheels = [], steer = [];
+  group.userData.footprint = kit.footprint ||= chassisFootprint(kit.body);
   for (const [name, geo] of Object.entries(kit.body)) {
     const m = mats[name]; if (!m) continue;
     const mesh = new T.Mesh(geo, m); mesh.castShadow = kit.hi || name === 'paint'; mesh.name = name; group.add(mesh);

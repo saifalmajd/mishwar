@@ -17,17 +17,21 @@ export const GFX = [
   { shadows: true, ao: true, shadowMap: 4096, pr: 1.75 },
   { shadows: true, ao: true, shadowMap: 4096, pr: 2.5 },
 ];
+const defaultGfx = isTouch() ? 1 : 3;
 export const DEFAULTS = {
-  gfx: 3, shadows: true, ao: true,
+  gfx: defaultGfx, shadows: GFX[defaultGfx].shadows, ao: GFX[defaultGfx].ao,
   master: 1, engine: 1, fx: 1, music: 0.8,
-  radio: 'off',
+  radio: 'off', radioVolume: 0.5,
   gearbox: isTouch() ? 'auto' : 'manual', steer: 1, shake: true, keysHint: true,
   units: 'kmh', minimap: true, speedo: 'dial',
   traffic: 1, peds: 1, time: 0,
 };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-const data = { ...DEFAULTS, ...load(SKEY, {}) };
+const saved = load(SKEY, {});
+const data = { ...DEFAULTS, ...saved };
+// Earlier builds shared the music and radio slider. Keep any custom shared level.
+if (!Number.isFinite(saved.radioVolume) && Number.isFinite(saved.music) && saved.music >= 0 && saved.music <= 1 && saved.music !== DEFAULTS.music) data.radioVolume = saved.music;
 const subs = new Set();
 export const settings = {
   get: (k) => data[k],
@@ -191,12 +195,24 @@ export function initUI(ctx) {
   const sheet = mkModal('settings', 'scrim sheetwrap');
   let tab = 'general';
   const SECTIONS = [['actions', 'tabActions', 'more'], ['radio', 'tabRadio', 'music'], ['general', 'tabGeneral', 'globe'], ['gfx', 'tabGfx', 'gfx'], ['sound', 'tabSound', 'sound'], ['controls', 'tabControls', 'ctrl'], ['hud', 'tabHud', 'hud'], ['world', 'tabWorld', 'world'], ['about', 'tabAbout', 'info']];
-  const row = (label, desc, control, wide) => { const r = el('div', 'srow' + (wide ? ' wide' : '')); const l = el('div', 'sl'); l.append(el('b', null, label)); if (desc) l.append(el('small', null, desc)); r.append(l, control); return r; };
+  const row = (label, desc, control, wide) => {
+    const r = el('div', 'srow' + (wide ? ' wide' : '')), l = el('div', 'sl');
+    l.append(el('b', null, label));
+    if (desc) l.append(el('small', null, desc));
+    if (['slider', 'switch', 'radiogroup'].includes(control.getAttribute('role'))) control.setAttribute('aria-label', label);
+    r.append(l, control);
+    return r;
+  };
   const S_ = (k) => settings.get(k);
   const seg = (k, opts, after) => mkSeg(k, opts, () => S_(k), (v) => { settings.set(k, typeof DEFAULTS[k] === 'number' ? +v : v); after?.(); });
   const sw = (k) => mkSwitch(() => S_(k), (v) => settings.set(k, v));
   const sl = (k, o) => mkSlider(() => S_(k), (v) => settings.set(k, v), o);
   const btn = (label, fn, cls) => { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; b.onclick = fn; return b; };
+  const paintRadioStatus = (node, st, station) => {
+    const key = { playing: 'radioStatusPlaying', loading: 'radioStatusLoading', error: 'radioStatusError' }[st] || 'radioStatusIdle';
+    node.textContent = station && station.id !== 'off' ? `${lang === 'ar' ? station.ar : station.name} · ${t(key)}` : t(key);
+    node.dataset.st = st || 'idle';
+  };
   const sections = {
     actions: () => {
       const grid = el('div', 'plist');
@@ -223,18 +239,13 @@ export function initUI(ctx) {
     },
     radio: () => {
       const statusEl = el('div', 'radio-status');
-      const updateStatus = (st, station) => {
-        const node = $('.radio-status', sheet) || statusEl;
-        const key = st === 'playing' ? 'radioStatusPlaying' : st === 'loading' ? 'radioStatusLoading' : st === 'error' ? 'radioStatusError' : 'radioStatusIdle';
-        node.textContent = station && station.id !== 'off' ? `${lang === 'ar' ? station.ar : station.name} · ${t(key)}` : t(key);
-        node.dataset.st = st || 'idle';
-      };
-      if (ctx.radio) updateStatus(ctx.radio.status, ctx.radio.current());
+      statusEl.setAttribute('role', 'status');
+      paintRadioStatus(statusEl, ctx.radio?.status, ctx.radio?.current());
       const list = el('div', 'plist');
       for (const st of RADIO_STATIONS) {
         const active = S_('radio') === st.id;
         const b = el('button', 'pbtn' + (active ? ' pri' : ''));
-        b.type = 'button';
+        b.type = 'button'; b.setAttribute('aria-pressed', active);
         const i = el('span', 'pi'); i.innerHTML = icon(st.id === 'off' ? 'mute' : 'music');
         const tx = el('span', 'pt');
         tx.append(el('b', null, lang === 'ar' ? st.ar : st.name));
@@ -243,14 +254,17 @@ export function initUI(ctx) {
         b.onclick = () => {
           settings.set('radio', st.id);
           ctx.radio?.play(st.id);
-          updateStatus(ctx.radio?.status || 'idle', st);
-          renderSection();
+          paintRadioStatus(statusEl, ctx.radio?.status, st);
+          for (const option of list.children) {
+            option.classList.toggle('pri', option === b);
+            option.setAttribute('aria-pressed', option === b);
+          }
         };
         list.append(b);
       }
       return [
         row(t('lblRadio'), t('descRadio'), statusEl, true),
-        row(t('lblRadioVol'), null, sl('music')),
+        row(t('lblRadioVol'), null, sl('radioVolume')),
         list,
       ];
     },
@@ -291,7 +305,7 @@ export function initUI(ctx) {
       const a = el('div', 'about');
       const osm = el('a', null, t('creditsLink')); osm.href = 'https://www.openstreetmap.org/copyright'; osm.target = '_blank'; osm.rel = 'noopener';
       const gh = el('a', null, 'GitHub · @saifalmajd'); gh.href = 'https://github.com/saifalmajd'; gh.target = '_blank'; gh.rel = 'noopener';
-      const li = el('a', null, 'LinkedIn · Saif Almajd'); li.href = 'https://www.linkedin.com/in/saif-almajd/'; li.target = '_blank'; li.rel = 'noopener';
+      const li = el('a', null, `LinkedIn · ${t('creatorName')}`); li.href = 'https://www.linkedin.com/in/saif-almajd/'; li.target = '_blank'; li.rel = 'noopener';
       const repo = el('a', null, 'github.com/saifalmajd/mishwar'); repo.href = 'https://github.com/saifalmajd/mishwar'; repo.target = '_blank'; repo.rel = 'noopener';
       const links = el('p', 'about-links'); links.append(gh, document.createTextNode('  ·  '), li);
       a.append(
@@ -330,10 +344,52 @@ export function initUI(ctx) {
   ctx.radio?.onStatus?.((st, station) => {
     const node = !sheet.hidden && $('.radio-status', sheet);
     if (!node) return;
-    const key = st === 'playing' ? 'radioStatusPlaying' : st === 'loading' ? 'radioStatusLoading' : st === 'error' ? 'radioStatusError' : 'radioStatusIdle';
-    node.textContent = station && station.id !== 'off' ? `${lang === 'ar' ? station.ar : station.name} · ${t(key)}` : t(key);
-    node.dataset.st = st || 'idle';
+    paintRadioStatus(node, st, station);
   });
+
+  /* ----- optional fullscreen, once per browser on first play ----- */
+  const fullKey = 'mishwar.fullscreenOffered.v1';
+  const fullPrompt = el('dialog');
+  fullPrompt.id = 'first-play-fullscreen';
+  fullPrompt.setAttribute('aria-labelledby', 'first-play-fullscreen-title');
+  fullPrompt.setAttribute('aria-describedby', 'first-play-fullscreen-copy');
+  root.append(fullPrompt);
+  let fullOffered = !!load(fullKey, false);
+  function firstPlay(play) {
+    if (fullPrompt.open) return;
+    const target = document.documentElement;
+    const alreadyFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const request = document.fullscreenEnabled === true ? target.requestFullscreen :
+      document.webkitFullscreenEnabled === true ? target.webkitRequestFullscreen : null;
+    if (fullOffered || alreadyFull || typeof request !== 'function' || typeof fullPrompt.showModal !== 'function') {
+      if (alreadyFull && !fullOffered) { fullOffered = true; save(fullKey, true); }
+      play();
+      return;
+    }
+    const heading = el('h2', null, t('fullscreenTitle'));
+    heading.id = 'first-play-fullscreen-title';
+    const copy = el('p', null, t('fullscreenBody'));
+    copy.id = 'first-play-fullscreen-copy';
+    const choices = el('div', 'rm-btns');
+    const finish = (goFull) => {
+      fullPrompt.close();
+      if (goFull) {
+        ctx.unlockAudio?.();
+        try { Promise.resolve(request.call(target)).catch(() => {}); } catch { /* Play still starts. */ }
+      }
+      play();
+    };
+    const go = btn(t('fullscreenAccept'), () => finish(true), 'pri');
+    const skip = btn(t('fullscreenSkip'), () => finish(false), 'ghost');
+    skip.autofocus = true;
+    choices.append(go, skip);
+    fullPrompt.replaceChildren(heading, copy, choices);
+    fullPrompt.oncancel = (e) => { e.preventDefault(); finish(false); };
+    try { fullPrompt.showModal(); }
+    catch { play(); return; }
+    fullOffered = true;
+    save(fullKey, true);
+  }
 
   /* ----- welcome card (first run) ----- */
   const welcome = mkModal('welcome', 'solid');
@@ -343,7 +399,7 @@ export function initUI(ctx) {
     const facts = el('ul', 'facts');
     for (const n of [1, 2, 3]) { const li = el('li'); li.append(el('b', null, t('fact' + n + 'T')), el('span', null, t('fact' + n))); facts.append(li); }
     const row_ = el('div', 'rm-btns');
-    const go = el('button', 'btn pri big', t('welStart')); go.onclick = () => { hide(welcome); markOnboarded(); ctx.begin('roam'); startTutorial(); };
+    const go = el('button', 'btn pri big', t('welStart')); go.onclick = () => { hide(welcome); markOnboarded(); firstPlay(() => { ctx.begin('roam'); startTutorial(); }); };
     const sk = el('button', 'btn ghost big', t('welSkip')); sk.onclick = () => { hide(welcome); markOnboarded(); };
     row_.append(go, sk);
     p.append(star, el('h2', null, t('welTitle')), facts, row_);
@@ -444,11 +500,11 @@ export function initUI(ctx) {
     };
     const marks = known(S_), found = marks.filter((m) => S_.found.has(m.id)).length, total = marks.length;
     const name = (en,ar)=>lang==='ar'?ar:en;
-    card('roam',name('Drive','قيادة'),t('modeRoamSub'),()=>ctx.begin('roam'));
-    card('walk',name('Walk','مشي'),name('Explore at street level','تجوّل بين الأزقة'),()=>ctx.travel('walk'));
-    card('fly',name('Free Fly','طيران حر'),name('See the city from above','شاهد المدينة من الأعلى'),()=>ctx.travel('fly'));
-    card('scenic',name('Guided Tour','جولة بصحبة دليل'),name('From the port to the old town','من الميناء إلى البلدة القديمة'),()=>ctx.travel('tour'));
-    card('job', t('modeTaxi'), t('modeTaxiSub'), () => ctx.begin('taxi'));
+    card('roam',name('Drive','قيادة'),t('modeRoamSub'),()=>firstPlay(() => ctx.begin('roam')));
+    card('walk',name('Walk','مشي'),name('Explore at street level','تجوّل بين الأزقة'),()=>firstPlay(() => ctx.travel('walk')));
+    card('fly',name('Free Fly','طيران حر'),name('See the city from above','شاهد المدينة من الأعلى'),()=>firstPlay(() => ctx.travel('fly')));
+    card('scenic',name('Guided Tour','جولة بصحبة دليل'),name('From the port to the old town','من الميناء إلى البلدة القديمة'),()=>firstPlay(() => ctx.travel('tour')));
+    card('job', t('modeTaxi'), t('modeTaxiSub'), () => firstPlay(() => ctx.begin('taxi')));
     card('scenic', t('modeScenic'), t('modeScenicSub'), () => openPicker('scenic'));
     card('places', t('modePlaces'), t('modePlacesSub'), () => ctx.passport(), [t('tutStep', digits(found), digits(total)), t('placesProgress', digits(found), digits(total))]);
     const lb = $('#langBtn [data-t]'); if (lb) lb.textContent = t('lang'); else $('#langBtn').textContent = t('lang');
@@ -466,7 +522,7 @@ export function initUI(ctx) {
         const b = el('button', 'pbtn'); b.type = 'button';
         const i = el('span', 'pi'); i.innerHTML = icon('scenic');
         const tx = el('span', 'pt'); tx.append(el('b', null, pick(r).name), el('small', null, pick(r).blurb));
-        b.append(i, tx); b.onclick = () => { hide(picker); ctx.begin(r.id); }; list.append(b);
+        b.append(i, tx); b.onclick = () => { hide(picker); firstPlay(() => ctx.begin(r.id)); }; list.append(b);
       }
     } else {
       for (const m of known(S_)) {
@@ -474,7 +530,7 @@ export function initUI(ctx) {
         const b = el('button', 'pbtn' + (ok ? ' found' : '')); b.type = 'button';
         const i = el('span', 'pi'); i.innerHTML = icon(ok ? 'check' : 'places');
         const tx = el('span', 'pt'); tx.append(el('b', null, pl.name)); if (ok) tx.append(el('small', null, pl.fact));
-        b.append(i, tx); b.onclick = () => { hide(picker); ctx.goToPlace(m.id); }; list.append(b);
+        b.append(i, tx); b.onclick = () => { hide(picker); firstPlay(() => ctx.goToPlace(m.id)); }; list.append(b);
       }
     }
     p.append(head, list);
@@ -517,6 +573,7 @@ export function initUI(ctx) {
 
   /* ----- keyboard: Esc closes the top modal ----- */
   addEventListener('keydown', (e) => {
+    if (fullPrompt.open) { e.stopImmediatePropagation(); return; }
     if (e.code !== 'Escape') return;
     for (const m of [welcome, picker, sheet]) if (!m.hidden) { e.stopImmediatePropagation(); e.preventDefault(); if (m === welcome) { hide(welcome); markOnboarded(); } else hide(m); return; }
 

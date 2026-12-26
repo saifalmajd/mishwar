@@ -142,14 +142,28 @@ export class GameAudio {
   }
 
   // ---------- lifecycle ----------
-  start() {
-    if (this.c) return this.resume();
+  unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    try { this._init(new AC()); } catch (e) { console.warn('audio init failed', e); this.c = null; return; }
-    this.resume();
-    // iOS unlock: play a silent buffer inside the gesture
-    try { const b = this.c.createBuffer(1, 1, 22050), s = this.c.createBufferSource(); s.buffer = b; s.connect(this.c.destination); s.start(0); } catch (e) { /* ignore */ }
+    const c = this.c || (this._pendingContext ||= new AC());
+    this._manualPause = false;
+    if (c.state === 'running') return;
+    // Request playback while the user gesture is still active, before fullscreen.
+    c.resume().catch(() => {});
+    // Also prime the audio output for Safari, without creating a sound in the menu.
+    const source = c.createBufferSource();
+    source.buffer = c.createBuffer(1, 1, c.sampleRate);
+    source.connect(c.destination);
+    source.start();
+  }
+  start() {
+    if (this.c) return this.unlock();
+    if (!this._pendingContext) this.unlock();
+    const c = this._pendingContext;
+    if (!c) return;
+    this._pendingContext = null;
+    try { this._init(c); }
+    catch (e) { this.c = null; c.close().catch(() => {}); throw e; }
   }
   resume() { this._manualPause = false; if (this.c && this.c.state !== 'running') return this.c.resume().catch?.(() => {}); }
   pause() { this._manualPause = true; if (this.c && this.c.state === 'running') return this.c.suspend().catch?.(() => {}); }
@@ -171,7 +185,7 @@ export class GameAudio {
     clip.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1)));
     this.master.connect(comp); comp.connect(clip); clip.connect(c.destination);
     this.vol = this.vol || { master: 1, engine: 1, fx: 1, music: 1 };
-    this.master.gain.value = 0.9 * this.vol.master;
+    this.master.gain.value = this.muted ? 0 : 0.9 * this.vol.master;
     this.engBus = gain(this.vol.engine); this.engBus.connect(this.master);
     this.fxBus = gain(this.vol.fx); this.fxBus.connect(this.master);
 
