@@ -11,7 +11,7 @@ import { makeCar } from './car.js?v=graphics-1';
 import { GameAudio } from './audio.js?v=drive-start-1';
 import { makeSky } from './sky.js';
 import { t, pick, digits, lang, setLang } from './i18n.js';
-import { settings, initUI, icon, GFX } from './ui.js';
+import { settings, initUI, icon, GFX } from './ui.js?v=mobile-drawer-1';
 import { LiveRadio } from './radio.js';
 const peopleMod = await import('./people.js').catch((e) => { console.warn('people', e); return null; });
 
@@ -1506,8 +1506,9 @@ function tick(now) {
   let fwd = 0;
   const panelOpen = !$('#journal').hidden && S.playing && photo.hidden;
   const compact = innerWidth < 761;
-  const offsetX = compact ? 0 : (lang === 'ar' ? 1 : -1) * (!S.playing ? 192 : panelOpen ? 156 : 0);
-  const offsetY = compact ? (panelOpen ? -innerHeight * .18 : !S.playing ? innerHeight * .29 : 0) : 0;
+  const landscapeDrawer = !S.playing && isCoarse() && innerWidth > innerHeight && innerHeight <= 560;
+  const offsetX = landscapeDrawer ? (lang === 'ar' ? 1 : -1) * Math.min(390, innerWidth * .58) / 2 : compact ? 0 : (lang === 'ar' ? 1 : -1) * (!S.playing ? 192 : panelOpen ? 156 : 0);
+  const offsetY = landscapeDrawer ? 0 : compact ? (panelOpen ? -innerHeight * .18 : !S.playing ? innerHeight * .29 : 0) : 0;
   if (camera.view?.offsetX !== offsetX || camera.view?.offsetY !== offsetY || camera.view?.width !== innerWidth || camera.view?.height !== innerHeight)
     camera.setViewOffset(innerWidth, innerHeight, offsetX, offsetY, innerWidth, innerHeight);
   if (S.paused) { /* retain the scene under the pause sheet */ } else if (S.playing) {
@@ -1581,11 +1582,12 @@ function tick(now) {
     const elev = 1.9 + Math.sin(S.orbit * 0.7) * 0.35;
     camera.fov = 52;
     camera.updateProjectionMatrix();
-    camera.position.set(
-      S.x + Math.sin(S.h + S.orbit) * rad,
-      elev,
-      S.z + Math.cos(S.h + S.orbit) * rad
-    );
+    let x = S.x + Math.sin(S.h + S.orbit) * rad, z = S.z + Math.cos(S.h + S.orbit) * rad;
+    if (isCoarse()) {
+      const clear = clearDistance(S.x, S.z, x, z);
+      if (clear < 1) { x = S.x + (x - S.x) * clear * .76; z = S.z + (z - S.z) * clear * .76; }
+    }
+    camera.position.set(x, elev, z);
     camera.lookAt(S.x, 0.85, S.z);
     intro = 1;
     $('#skip').hidden = true;

@@ -17,7 +17,7 @@ export const GFX = [
   { shadows: true, ao: true, shadowMap: 4096, pr: 1.75 },
   { shadows: true, ao: true, shadowMap: 4096, pr: 2.5 },
 ];
-const defaultGfx = isTouch() ? 1 : 3;
+const defaultGfx = isTouch() ? 0 : 3;
 export const DEFAULTS = {
   gfx: defaultGfx, shadows: GFX[defaultGfx].shadows, ao: GFX[defaultGfx].ao,
   master: 1, engine: 1, fx: 1, music: 0.8,
@@ -488,7 +488,20 @@ export function initUI(ctx) {
   /* ----- main menu ----- */
   const known = (S_) => (S_?.world?.marks || []).filter((m) => ctx.PLACES.places[m.id]);
   function buildMenu() {
-    const S_ = S(), cards = $('#modes'); cards.replaceChildren();
+    const S_ = S(), cards = $('#modes'), touch = isTouch();
+    const expanded = cards.querySelector('.mode-more')?.open ?? false;
+    cards.replaceChildren();
+    const brand = $('#menu .brand'), creator = $('#menu .creator-card'), credit = $('#menu .credit');
+    if (creator && brand && credit) {
+      if (touch && creator.parentElement !== brand) brand.append(creator);
+      if (!touch && creator.parentElement === brand) credit.before(creator);
+      const avatar = creator.querySelector('img');
+      if (avatar) {
+        avatar.alt = touch ? (lang === 'ar' ? 'سيف المجد' : 'SaifAlmajd') : '';
+        if (touch) avatar.loading = 'eager';
+      }
+    }
+    let group = cards;
     const card = (ic, name, sub, fn, extra) => {
       const b = el('button', 'mode'); b.type = 'button';
       const i = el('span', 'mi'); i.innerHTML = icon(ic);
@@ -496,11 +509,17 @@ export function initUI(ctx) {
       if (extra) { const c = el('span', 'mc', extra[0]); c.setAttribute('aria-label', extra[1]); hd.append(c); }
       tx.append(hd, el('small', null, sub));
       b.append(i, tx);
-      b.onclick = fn; cards.append(b); return b;
+      b.onclick = fn; group.append(b); return b;
     };
     const marks = known(S_), found = marks.filter((m) => S_.found.has(m.id)).length, total = marks.length;
     const name = (en,ar)=>lang==='ar'?ar:en;
     card('roam',name('Drive','قيادة'),t('modeRoamSub'),()=>firstPlay(() => ctx.begin('roam')));
+    if (touch) {
+      const more = el('details', 'mode-more'); more.open = expanded;
+      group = el('div', 'mode-choices');
+      more.append(el('summary', null, name('More ways to play', 'طرق لعب أخرى')), group);
+      cards.append(more);
+    }
     card('walk',name('Walk','مشي'),name('Explore at street level','تجوّل بين الأزقة'),()=>firstPlay(() => ctx.travel('walk')));
     card('fly',name('Free Fly','طيران حر'),name('See the city from above','شاهد المدينة من الأعلى'),()=>firstPlay(() => ctx.travel('fly')));
     card('scenic',name('Guided Tour','جولة بصحبة دليل'),name('From the port to the old town','من الميناء إلى البلدة القديمة'),()=>firstPlay(() => ctx.travel('tour')));
