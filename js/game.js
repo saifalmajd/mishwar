@@ -8,7 +8,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, onRoad } from './world.js';
 import { makeCar } from './car.js';
-import { GameAudio } from './audio.js';
+import { GameAudio } from './audio.js?v=drive-start-1';
 import { makeSky } from './sky.js';
 import { t, pick, digits, lang, setLang } from './i18n.js';
 import { settings, initUI, icon, GFX } from './ui.js';
@@ -47,6 +47,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const camera = new THREE.PerspectiveCamera(62, 1, 0.4, 2600);
 
 const real = new GameAudio();
+real.prepare();
 // sound is a nice-to-have: an audio error must never stop the game
 const audio = new Proxy(real, { get: (o, k) => (...args) => { try { const r = o[k](...args); r?.catch?.(console.warn); return r; } catch (e) { console.warn(e); } } });
 const radio = new LiveRadio();
@@ -1333,7 +1334,6 @@ function begin(mode) {
   if (!photo.hidden) togglePhoto();
   $('#skip').click();
   travel.change('drive', true);
-  audio.start();
   ui.hidePause();
 
   if (S.lobbyTimer) { clearTimeout(S.lobbyTimer); S.lobbyTimer = null; }
@@ -1352,6 +1352,7 @@ function begin(mode) {
   $('#card').hidden = true;
   snapCamera();
   S.camPos.copy(camera.position);
+  audio.start();
   // Auto-turn on live Palestinian radio a few seconds into the drive
   clearTimeout(radioAutoTimer);
   radioAutoTimer = setTimeout(() => {
