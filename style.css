@@ -249,6 +249,8 @@ h2{font-size:var(--f4);font-weight:600;line-height:1.2;color:var(--t1)}
 #first-play-fullscreen::backdrop{background:rgba(0,0,0,.64)}
 #first-play-fullscreen h2{margin:0 0 8px}
 #first-play-fullscreen p{margin:0 0 20px;color:var(--t2);line-height:1.5}
+#first-play-fullscreen .rm-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+#first-play-fullscreen .rm-btns .btn{width:100%;min-width:0;height:auto;min-height:44px;padding:8px;justify-content:center;text-align:center;white-space:normal;line-height:1.25}
 #first-play-fullscreen .btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 /* welcome + removal: panel content reads from the start edge */
