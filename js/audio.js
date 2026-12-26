@@ -134,6 +134,42 @@ const LOOPS = [
   { ref: 6000, opt: { len: 0.8, seed: 33, odd: 0.14, tilt: 0.8, hc: 24, jit: 0.07, rumble: 0.35, rumbleHz: 420, noise: 0.2 } },
 ];
 
+const PREPARED_SR = 48000;
+const LOAD_OPT = { len: 1, seed: 44, odd: 0.4, tilt: 0.7, hc: 22, jit: 0.2, rumble: 0.3, rumbleHz: 500, noise: 0.35 };
+const yieldTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+function makeNoise(sr) {
+  const r = rng(99), out = new Float32Array(sr * 3);
+  for (let i = 0; i < out.length; i++) out[i] = r() * 2 - 1;
+  return out;
+}
+const engineTasks = (sr) => [...LOOPS.map((l) => () => synthEngine(sr, l.ref, l.opt)), () => synthEngine(sr, 3000, LOAD_OPT)];
+
+// This same module can prepare the deterministic samples in a dedicated worker.
+if (typeof DedicatedWorkerGlobalScope !== 'undefined' && globalThis instanceof DedicatedWorkerGlobalScope) {
+  const loops = engineTasks(PREPARED_SR).map((build) => build());
+  const noise = makeNoise(PREPARED_SR);
+  postMessage({ loops, noise, sr: PREPARED_SR }, [...loops.map((l) => l.data.buffer), noise.buffer]);
+}
+
+function workerSamples() {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(import.meta.url, { type: 'module', name: 'mishwar-engine-audio' });
+    const finish = (callback, value) => { clearTimeout(timeout); worker.terminate(); callback(value); };
+    const timeout = setTimeout(() => finish(reject, new Error('Audio sample preparation timed out')), 9000);
+    worker.onmessage = ({ data }) => finish(resolve, data);
+    worker.onerror = (e) => { e.preventDefault(); finish(reject, new Error('Audio sample worker could not start')); };
+    worker.onmessageerror = () => finish(reject, new Error('Audio samples could not be transferred'));
+  });
+}
+
+// No worker support should not disable sound or put all synthesis in one task.
+async function fallbackSamples() {
+  const loops = [];
+  for (const build of engineTasks(PREPARED_SR)) { await yieldTask(); loops.push(build()); }
+  await yieldTask();
+  return { loops, noise: makeNoise(PREPARED_SR), sr: PREPARED_SR };
+}
+
 export class GameAudio {
   constructor() {
     this.c = null; this.vol = { master: 1, engine: 1, fx: 1, music: 1 }; this.muted = false; this.musicOn = false; this.time = 0;
@@ -142,21 +178,54 @@ export class GameAudio {
   }
 
   // ---------- lifecycle ----------
-  start() {
-    if (this.c) return this.resume();
+  unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    try { this._init(new AC()); } catch (e) { console.warn('audio init failed', e); this.c = null; return; }
-    this.resume();
-    // iOS unlock: play a silent buffer inside the gesture
-    try { const b = this.c.createBuffer(1, 1, 22050), s = this.c.createBufferSource(); s.buffer = b; s.connect(this.c.destination); s.start(0); } catch (e) { /* ignore */ }
+    const c = this.c || (this._pendingContext ||= new AC());
+    this._manualPause = false;
+    if (c.state === 'running') return;
+    // Request playback while the user gesture is still active, before fullscreen.
+    c.resume().catch(() => {});
+    // Also prime the audio output for Safari, without creating a sound in the menu.
+    const source = c.createBufferSource();
+    source.buffer = c.createBuffer(1, 1, c.sampleRate);
+    source.connect(c.destination);
+    source.start();
   }
-  resume() { this._manualPause = false; if (this.c && this.c.state !== 'running') return this.c.resume().catch?.(() => {}); }
-  pause() { this._manualPause = true; if (this.c && this.c.state === 'running') return this.c.suspend().catch?.(() => {}); }
+  prepare() {
+    // Warm samples while the city loads. Delay fallback until sound is needed.
+    return this._samples ||= workerSamples().catch(() => null);
+  }
+  start() {
+    // The gesture only unlocks audio. Driving never waits for samples or the graph.
+    this.unlock();
+    if (this.c || this._starting || !this._pendingContext) return;
+    const c = this._pendingContext;
+    this._starting = this.prepare().then((samples) => samples || fallbackSamples()).then(async (samples) => {
+      // Give the menu-to-drive DOM update a paint before connecting the graph.
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      this._init(c, false, samples);
+      if (this._manualPause || document.hidden) c.suspend().catch(() => {});
+    }).catch((err) => {
+      this.c = null;
+      c.close().catch(() => {});
+      console.warn('Game audio could not start', err);
+    }).finally(() => { this._pendingContext = null; this._starting = null; });
+  }
+  resume() {
+    this._manualPause = false;
+    const c = this.c || this._pendingContext;
+    if (c && c.state !== 'running') return c.resume().catch(() => {});
+  }
+  pause() {
+    this._manualPause = true;
+    const c = this.c || this._pendingContext;
+    if (c && c.state === 'running') return c.suspend().catch(() => {});
+  }
 
   _set(p, v, t, tc = 0.05) { p.setTargetAtTime(num(v), t, tc); }
 
-  _init(c, offline = false) {
+  _init(c, offline = false, prepared = null) {
     this.c = c; this.offline = offline; this.sr = c.sampleRate;
     const mk = (type, f = 1000, q = 1) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
     const gain = (v = 0) => { const g = c.createGain(); g.gain.value = v; return g; };
@@ -171,24 +240,26 @@ export class GameAudio {
     clip.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1)));
     this.master.connect(comp); comp.connect(clip); clip.connect(c.destination);
     this.vol = this.vol || { master: 1, engine: 1, fx: 1, music: 1 };
-    this.master.gain.value = 0.9 * this.vol.master;
+    this.master.gain.value = this.muted ? 0 : 0.9 * this.vol.master;
     this.engBus = gain(this.vol.engine); this.engBus.connect(this.master);
     this.fxBus = gain(this.vol.fx); this.fxBus.connect(this.master);
 
     // shared noise (3 s of white)
-    const nb = c.createBuffer(1, this.sr * 3, this.sr), nd = nb.getChannelData(0), r = rng(99);
-    for (let i = 0; i < nd.length; i++) nd[i] = r() * 2 - 1;
+    const sr = prepared?.sr || this.sr;
+    const nb = c.createBuffer(1, sr * 3, sr);
+    nb.getChannelData(0).set(prepared?.noise || makeNoise(sr));
     this.noiseBuf = nb;
     const loopSrc = (buf, rate = 1) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(0); return s; };
 
     // --- engine: three rpm loops + load layer ---
-    this.loops = LOOPS.map((l) => {
-      const e = synthEngine(this.sr, l.ref, l.opt), b = c.createBuffer(1, e.data.length, this.sr);
-      b.getChannelData(0).set(e.data);
-      return { buf: b, ref: e.refRpm };
-    });
-    const ld = synthEngine(this.sr, 3000, { len: 1, seed: 44, odd: 0.4, tilt: 0.7, hc: 22, jit: 0.2, rumble: 0.3, rumbleHz: 500, noise: 0.35 });
-    const lb = c.createBuffer(1, ld.data.length, this.sr); lb.getChannelData(0).set(ld.data);
+    const [idle, mid, top, ld] = prepared?.loops || engineTasks(this.sr).map((build) => build());
+    const asBuffer = (loop) => {
+      const b = c.createBuffer(1, loop.data.length, sr);
+      b.getChannelData(0).set(loop.data);
+      return b;
+    };
+    this.loops = [idle, mid, top].map((e) => ({ buf: asBuffer(e), ref: e.refRpm }));
+    const lb = asBuffer(ld);
     this.loadRef = ld.refRpm;
     this.eng = gain(0.3);
     this.engLP = mk('lowpass', 2500, 0.7);
