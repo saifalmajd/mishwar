@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { harbour } from './neighbourhood.js';
-import { buildLandmark } from './landmarks.js';
+import { buildLandmark } from './landmarks.js?v=graphics-1';
 
 // ---- optional pieces: if one of them fails to load or run, the city still builds ----
 const optional = async (path) => { try { return await import(path); } catch (e) { console.warn(path, e); return null; } };
@@ -127,26 +127,26 @@ function speckle(g, size, base, spread, count, r = rng(5), dot = 1.6) {
 }
 const asphaltTex = () => canvasTex(512, (g, s) => {
   const r = rng(11);
-  speckle(g, s, '#4b4c50', 200, 26000, r, 2.4);
+  speckle(g, s, '#505051', 144, 26000, r, 1.2);
   // broad tonal drift, then repair patches (flat rectangles, slightly different age/colour)
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(20,20,22,${0.06 + r() * 0.1})`; g.fillRect(r() * s, r() * s, 20 + r() * 90, 6 + r() * 40); }
   for (let i = 0; i < 6; i++) {
-    const x = r() * s, y = r() * s, w = 30 + r() * 90, h = 18 + r() * 60, v = r() < 0.5 ? 40 : 66;
+    const x = r() * s, y = r() * s, w = 30 + r() * 90, h = 18 + r() * 60, v = r() < 0.5 ? 56 : 78;
     g.fillStyle = `rgba(${v},${v},${v + 3},${0.28 + r() * 0.2})`; g.fillRect(x, y, w, h);
-    g.strokeStyle = 'rgba(15,15,17,.45)'; g.lineWidth = 1; g.strokeRect(x, y, w, h);
+    g.strokeStyle = 'rgba(31,30,29,.26)'; g.lineWidth = 1; g.strokeRect(x, y, w, h);
     for (let k = 0; k < 160; k++) { const q = 70 + r() * 60; g.fillStyle = `rgba(${q},${q},${q},.35)`; g.fillRect(x + r() * w, y + r() * h, 1.4, 1.4); }
   }
   // oil stains, rubber streaks, potholes
   for (let i = 0; i < 10; i++) { g.fillStyle = `rgba(12,12,14,${0.16 + r() * 0.16})`; g.beginPath(); g.ellipse(r() * s, r() * s, 6 + r() * 14, 4 + r() * 8, r() * 3, 0, 7); g.fill(); }
   for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(18,18,20,.5)'; g.fillRect(r() * s, r() * s, 60 + r() * 120, 2 + r() * 3); }
-  for (let i = 0; i < 4; i++) { const x = r() * s, y = r() * s; g.fillStyle = 'rgba(25,25,27,.85)'; g.beginPath(); g.ellipse(x, y, 5 + r() * 7, 4 + r() * 5, r() * 3, 0, 7); g.fill(); g.fillStyle = 'rgba(95,92,86,.7)'; g.beginPath(); g.ellipse(x - 1, y - 1, 3 + r() * 3, 2 + r() * 3, 0, 0, 7); g.fill(); }
+  for (let i = 0; i < 4; i++) { const x = r() * s, y = r() * s; g.fillStyle = 'rgba(29,28,28,.52)'; g.beginPath(); g.ellipse(x, y, 5 + r() * 7, 4 + r() * 5, r() * 3, 0, 7); g.fill(); g.fillStyle = 'rgba(75,71,66,.44)'; g.beginPath(); g.ellipse(x - 1, y - 1, 3 + r() * 3, 2 + r() * 3, 0, 0, 7); g.fill(); }
   // cracks: fine tar lines with branches, plus a few alligator networks
   const crack = (x, y, n, a, w) => { g.beginPath(); g.moveTo(x, y); for (let k = 0; k < n; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * (6 + r() * 14); y += Math.sin(a) * (6 + r() * 14); g.lineTo(x, y); if (r() < 0.18) crack(x, y, 3, a + (r() - 0.5) * 2.4, w * 0.7); g.moveTo(x, y); } g.lineWidth = w; g.stroke(); };
-  g.strokeStyle = 'rgba(14,14,16,.7)';
+  g.strokeStyle = 'rgba(27,25,24,.55)';
   for (let i = 0; i < 16; i++) crack(r() * s, r() * s, 6, r() * 6.28, 1 + r());
   g.strokeStyle = 'rgba(120,118,112,.22)';
   for (let i = 0; i < 8; i++) crack(r() * s, r() * s, 5, r() * 6.28, 0.8);
-  for (let i = 0; i < 3; i++) { const cx = r() * s, cy = r() * s; g.strokeStyle = 'rgba(14,14,16,.65)'; for (let k = 0; k < 7; k++) { const a = r() * 6.28, d = r() * 26; g.beginPath(); g.moveTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); g.lineTo(cx + Math.cos(a + 1) * (d + 9), cy + Math.sin(a + 1) * (d + 9)); g.lineWidth = 1; g.stroke(); } }
+  for (let i = 0; i < 3; i++) { const cx = r() * s, cy = r() * s; g.strokeStyle = 'rgba(27,25,24,.34)'; for (let k = 0; k < 7; k++) { const a = r() * 6.28, d = r() * 26; g.beginPath(); g.moveTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); g.lineTo(cx + Math.cos(a + 1) * (d + 9), cy + Math.sin(a + 1) * (d + 9)); g.lineWidth = 1; g.stroke(); } }
 });
 const pavingTex = () => canvasTex(256, (g, s) => {
   const r = rng(23);
@@ -156,6 +156,13 @@ const pavingTex = () => canvasTex(256, (g, s) => {
     const k = ((x + y) / 32) & 1, v = (k ? 138 : 158) + Math.floor(r() * 36);
     g.fillStyle = `rgb(${v},${v - 4},${v - 14})`;
     g.fillRect(x + 1.5, y + 1.5, 29, 29);
+    // The bevel is baked into the pavement texture, not extra geometry.
+    g.fillStyle = 'rgba(255,242,210,.17)';
+    g.fillRect(x + 2, y + 2, 27, 1);
+    g.fillRect(x + 2, y + 3, 1, 26);
+    g.fillStyle = 'rgba(49,45,40,.21)';
+    g.fillRect(x + 2, y + 29, 28, 1);
+    g.fillRect(x + 29, y + 3, 1, 26);
     if (r() < 0.12) { g.fillStyle = 'rgba(60,56,50,.35)'; g.fillRect(x + 1.5 + r() * 14, y + 1.5 + r() * 14, 8 + r() * 14, 5 + r() * 12); }
     if (r() < 0.1) { g.strokeStyle = 'rgba(50,48,44,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + r() * 32, y + r() * 32); g.lineTo(x + r() * 32, y + r() * 32); g.stroke(); }
   }
@@ -359,7 +366,7 @@ export async function buildWorld(data, opts = {}) {
   wn.repeat.set(1, 1);
   const wn2 = wn.clone();
   wn2.needsUpdate = true;
-  const sea = seaS.mesh(new THREE.MeshPhysicalMaterial({ color: 0x116478, roughness: 0.22, metalness: 0.0, normalMap: wn, normalScale: new THREE.Vector2(0.28, 0.28), clearcoat: 0.5, clearcoatRoughness: 0.08, envMapIntensity: 1.1 }));
+  const sea = seaS.mesh(new THREE.MeshPhysicalMaterial({ color: 0x116478, roughness: 0.19, metalness: 0.0, normalMap: wn, normalScale: new THREE.Vector2(0.23, 0.23), clearcoat: 0.5, clearcoatRoughness: 0.10, envMapIntensity: 1.16 }));
   // Combine two rotated ripple scales before specular lighting.
   sea.material.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
@@ -443,7 +450,7 @@ export async function buildWorld(data, opts = {}) {
   const walkM = walkS.mesh(lit({ map: paverMap, roughness: 0.9 })), kerbM = kerbS.mesh(lit({ color: 0xffffff, vertexColors: true })), gutterM = gutterS.mesh(lit({ color: 0xffffff, vertexColors: true })), roadM = roadS.mesh(lit({ map: asphaltMap, roughness: 0.82 })), paintM = paintS.mesh(lit({ roughness: 0.6, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }));
   for (const m of [walkM, kerbM, gutterM, roadM, paintM]) { m.receiveShadow = true; group.add(m); }
   roadM.material.vertexColors = false; walkM.material.vertexColors = false;
-  addMacro(roadM.material, macroTex('road'), 0.11, 0.043, 1.0);
+  addMacro(roadM.material, macroTex('road'), 0.11, 0.043, 0.82);
   addMacro(beach.material, macroTex('ground'), 0.09, 0.037, 0.9);
 
   /* buildings */
@@ -455,7 +462,13 @@ export async function buildWorld(data, opts = {}) {
   const sets = facades && facades.length ? facades : [{ map: fallbackFacade, emissiveMap: null }];
   sets.forEach((f) => {
     const m = lit({ map: f.map, color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide, vertexColors: true });
-    m.bumpMap = f.map; m.bumpScale = 0.7; m.envMapIntensity = 0.5;
+    m.bumpMap = f.map; m.bumpScale = 0.32; m.envMapIntensity = 0.48;
+    // Baked-height grounding along the pavement, with no extra texture or pass.
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb *= mix(0.76, 1.0, smoothstep(0.0, 0.38, vMapUv.y));`);
+    };
+    m.customProgramCacheKey = () => 'facade-foot-1';
     if(f.loadLights) {
       m.emissive.set(0xffdfae);m.emissiveIntensity=0;
       // A black placeholder preserves the shader variant while masks stream.

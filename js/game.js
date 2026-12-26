@@ -1,13 +1,13 @@
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { explorer, reduced, tr } from './explore.js';
-import { augmentData } from './landmarks.js';
+import { augmentData } from './landmarks.js?v=graphics-1';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld, onRoad } from './world.js';
-import { makeCar } from './car.js?v=contact-1';
+import { buildWorld, onRoad } from './world.js?v=graphics-1';
+import { makeCar } from './car.js?v=graphics-1';
 import { GameAudio } from './audio.js?v=drive-start-1';
 import { makeSky } from './sky.js';
 import { t, pick, digits, lang, setLang } from './i18n.js';
@@ -21,12 +21,12 @@ $('#loading [data-t]').textContent = t('loading');
 const PLACES = await (await fetch('places.json')).json();
 const TIMES = [
   {
-    name: 'day', fog: 0xcfe0ee, sun: 0xfff1d8, sunI: 3.2, hemi: 0.55, hsky: 0xdfefff, hgnd: 0x7a6a50, env: 1.0, night: 0, expo: 0.95, at: [140, 190, 90],
-    sky: { zenith: 0x2a63ad, horizon: 0xb9d6ee, sunCol: 0xfff0d6, lit: 0xffffff, shade: 0x8e9db3, cover: 0.52, haze: 1 }
+    name: 'day', fog: 0xc4dce5, sun: 0xfff3df, sunI: 3.15, hemi: 0.72, hsky: 0xe0f1ff, hgnd: 0x9a815f, env: 1.05, night: 0, expo: 1.0, at: [140, 190, 90],
+    sky: { zenith: 0x225fba, horizon: 0xc2ddeb, sunCol: 0xfff2dc, lit: 0xfffcf5, shade: 0x98afc4, cover: 0.46, haze: 0.82 }
   },
   {
-    name: 'sunset', fog: 0xf3c4a3, sun: 0xffad6b, sunI: 2.7, hemi: 0.72, hsky: 0xf0c9a8, hgnd: 0x6a5446, env: 0.8, night: 0.3, expo: 0.92, at: [-230, 44, -80],
-    sky: { zenith: 0x416697, horizon: 0xf2a46b, sunCol: 0xff9a4d, lit: 0xffc89c, shade: 0x6d5a7c, cover: 0.56, haze: 1.3 }
+    name: 'sunset', fog: 0xefc4a2, sun: 0xffbc84, sunI: 2.95, hemi: 0.76, hsky: 0xb4c7e0, hgnd: 0x786b57, env: 0.96, night: 0.3, expo: 1.00, at: [-230, 44, -80],
+    sky: { zenith: 0x465895, horizon: 0xe8ac86, sunCol: 0xffaf7a, lit: 0xffdbc0, shade: 0x867995, cover: 0.47, haze: 1.16 }
   },
   {
     name: 'night', fog: 0x141c2e, sun: 0x8fa8ff, sunI: 1.4, hemi: 0.85, hsky: 0x7d91c4, hgnd: 0x5a4a3c, env: 0.85, night: 1, expo: 1.3, at: [-80, 190, -60],
@@ -257,7 +257,7 @@ const ui = initUI({
   S: () => S, PLACES, radio, begin, passport() { begin('roam'); travel.openBook(); }, travel(mode) { begin('roam'); travel.change(mode); if (mode === 'fly') travel.go(world.marks[0]); }, restart: () => begin(S.mode), goToPlace, ensurePlaying, applyTime: () => S.playing && !S.drive && setTime(cfg.time),
   get actions() { return actions; }, setLang: (l) => actions.lang(l), unlockAudio: () => audio.unlock(),
 });
-const vehMod = await import('./vehicles.js?v=contact-1').catch(() => null);
+const vehMod = await import('./vehicles.js?v=graphics-1').catch(() => null);
 spawnNearStart();
 spawnTraffic();
 if (peopleMod) { try { S.people = peopleMod.makePeople(THREE, scene, graph, { count: Math.max(8, Math.round(130 * cfg.peds)) }); } catch (e) { console.warn('people', e); } }
@@ -303,6 +303,11 @@ function setupPost() {
 function applyGfx() {
   const P = GFX[cfg.gfx];
   quality.tier = cfg.gfx;
+  // Sharper local shadows on lower tiers without a larger shadow texture.
+  const shadowExtent = [64, 82, 100, 110][quality.tier];
+  const shadowCam = sun.shadow.camera;
+  Object.assign(shadowCam, { left: -shadowExtent, right: shadowExtent, top: shadowExtent, bottom: -shadowExtent });
+  shadowCam.updateProjectionMatrix();
   const ao = !!cfg.ao;
   const aoChanged = (quality.level ? 1 : 0) !== (ao ? 1 : 0) || !composer !== !ao;
   quality.level = ao ? 1 : 0;
@@ -1006,7 +1011,7 @@ function clearDistance(ax, az, bx, bz) {
 function cameraTarget() {
   const fx = Math.sin(S.h), fz = Math.cos(S.h);
   const narrow = innerWidth < 600 && innerHeight > innerWidth;
-  const [back, up, look, lookUp] = [narrow ? [10.5, 5.6, 14, 0.6] : [8.5, 3.3, 6, 1.2], [-0.15, 1.5, 20, 1.2], [1, 60, 4, 0], [16, 6.5, 8, 2]][S.cam];
+  const [back, up, look, lookUp] = [narrow ? [10.5, 5.6, 14, 0.6] : [7.7, 3.05, 6.5, 1.15], [-0.15, 1.5, 20, 1.2], [1, 60, 4, 0], [16, 6.5, 8, 2]][S.cam];
   let x = S.x - fx * back, z = S.z - fz * back, y = up;
   if (S.cam === 0 || S.cam === 3) {
     const k = clearDistance(S.x, S.z, x, z);

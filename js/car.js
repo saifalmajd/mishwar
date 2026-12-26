@@ -820,12 +820,12 @@ export function makeCar(THREE, color = 0x344659) {
   // Classic Steel Blue-Grey Metallic clearcoat: shows every curve, shadow & chrome highlight crisply
   const paint = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color),
-    metalness: 0.48,
-    roughness: 0.26,
+    metalness: 0.40,
+    roughness: 0.23,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    reflectivity: 1.0,
-    envMapIntensity: 1.35,
+    clearcoatRoughness: 0.08,
+    reflectivity: 0.64,
+    envMapIntensity: 1.54,
     shadowSide: THREE.DoubleSide,
   });
   const cladding = new THREE.MeshPhysicalMaterial({
@@ -845,9 +845,9 @@ export function makeCar(THREE, color = 0x344659) {
   // Grounded soft ambient-occlusion contact shadow beneath chassis & tires (excluded from GTAO depth pass)
   const aoPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(2.55, 5.55).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: tx.aoShadow, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
+    new THREE.MeshBasicMaterial({ map: tx.aoShadow, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
   );
-  aoPlane.position.set(0, 0.012, 0);
+  aoPlane.position.set(0, 0.028, 0);
   aoPlane.renderOrder = 1;
   aoPlane.userData.fixed = true;
   aoPlane.userData.noAO = true;

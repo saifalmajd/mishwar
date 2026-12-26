@@ -47,26 +47,36 @@ const TILE = 2.4; // metres covered by one texture tile
 function stoneTex(THREE) {
   if (STONE) return STONE;
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = c.height = 256;
   const g = c.getContext('2d');
+  g.scale(2, 2);
   g.fillStyle = '#f2ede1';
   g.fillRect(0, 0, 128, 128);
   let s = 77;
   const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const shades = ['#f6f1e6', '#eee7d8', '#f1ebdd', '#e9e1d0'];
+  const shades = ['#f8f4e8', '#ece5d5', '#f1eadd', '#e6ddca'];
   for (let row = 0; row < 4; row++) {
     const off = (row % 2) * 32;
     for (let b = -1; b < 3; b++) {
       g.fillStyle = shades[(r() * 4) | 0];
-      g.fillRect(b * 64 + off, row * 32, 64, 32);
+      const x = b * 64 + off, y = row * 32;
+      g.fillRect(x, y, 64, 32);
+      const shade = g.createLinearGradient(0, y, 0, y + 32);
+      shade.addColorStop(0, 'rgba(255,250,232,.25)');
+      shade.addColorStop(.48, 'rgba(244,229,196,0)');
+      shade.addColorStop(1, 'rgba(80,62,42,.12)');
+      g.fillStyle = shade;
+      g.fillRect(x, y, 64, 32);
     }
-    g.fillStyle = '#c9bfa9';
-    g.fillRect(0, row * 32, 128, 2);
-    for (let b = -1; b < 3; b++) g.fillRect(b * 64 + off, row * 32, 2, 32);
+    g.fillStyle = '#c7bca7';
+    g.fillRect(0, row * 32, 128, 1.6);
+    for (let b = -1; b < 3; b++) g.fillRect(b * 64 + off, row * 32, 1.6, 32);
+    g.fillStyle = 'rgba(255,250,235,.36)';
+    g.fillRect(0, row * 32 + 1.6, 128, .65);
   }
-  for (let i = 0; i < 260; i++) {
-    g.fillStyle = r() < 0.5 ? '#d8cfbb' : '#fbf7ee';
-    g.fillRect((r() * 128) | 0, (r() * 128) | 0, 2, 2);
+  for (let i = 0; i < 460; i++) {
+    g.fillStyle = r() < 0.54 ? 'rgba(138,117,90,.16)' : 'rgba(255,252,238,.27)';
+    g.fillRect(r() * 128, r() * 128, .65 + r() * 1.7, .5 + r() * 1.3);
   }
   STONE = new THREE.CanvasTexture(c);
   STONE.wrapS = STONE.wrapT = THREE.RepeatWrapping;
